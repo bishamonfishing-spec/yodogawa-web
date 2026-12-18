@@ -1,7 +1,8 @@
 // === ユーティリティ ===
 const pad2 = (n) => String(n).padStart(2, "0");
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
-const HISTORY_KEY = "yodogawa_web_history_v1";
+const DOW_FULL = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
+let cachedHistory = {};
 
 function updateClockAndShip() {
   const now = new Date();
@@ -313,7 +314,6 @@ async function fetchOpenMeteo() {
   }
 }
 
-// GitHub Actions が15分おきに生成する data.json を直接読む（爆速＆100%安定）
 async function fetchHydroData() {
   try {
     const data = JSON.parse(await fetchDirect(`./data.json?t=${Date.now()}`));
@@ -327,58 +327,118 @@ async function fetchHydroData() {
   } catch (_) {}
 }
 
-// === 履歴機能（localStorage） ===
-function loadHistory() {
+// === GitHub自動保存の過去データ履歴（日付別アコーディオン） ===
+function formatDateLabel(dateKey) {
+  const d = new Date(`${dateKey}T00:00:00`);
+  const yy = String(d.getFullYear()).slice(-2);
+  const mm = pad2(d.getMonth() + 1);
+  const dd = pad2(d.getDate());
+  return `${yy}.${mm}.${dd}(${DOW_FULL[d.getDay()]})`;
+}
+
+async function fetchHistory() {
+  const container = document.getElementById("history-container");
   try {
-    return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    cachedHistory = JSON.parse(await fetchDirect(`./history.json?t=${Date.now()}`));
+    const dates = Object.keys(cachedHistory).sort().reverse();
+    if (!dates.length) {
+      container.innerHTML = '<div class="sub-label">まだ履歴データがありません（15分おきに自動蓄積されます）</div>';
+      return;
+    }
+
+    container.innerHTML = "";
+    dates.forEach((dateKey, idx) => {
+      const hoursMap = cachedHistory[dateKey] || {};
+      const hours = Object.keys(hoursMap).sort();
+      const details = document.createElement("details");
+      details.className = "history-day";
+      if (idx === 0) details.open = true; // 最新の日付だけ最初から開く
+
+      const rowsHtml = hours.map((hKey) => {
+        const hh = parseInt(hKey.split(":")[0], 10);
+        const label = `${hh < 12 ? "AM" : "PM"}${pad2(hh)}:00`;
+        const row = hoursMap[hKey];
+        return `
+          <tr>
+            <td>${label}</td>
+            <td>${row.setagawaFlow || "--"}</td>
+            <td>${row.amagaseFlow || "--"}</td>
+            <td>${row.hirakataLevel || "--"}</td>
+            <td>${row.hirakataWaterTemp || "--"}</td>
+            <td>${row.hirakataTurbidity || "--"}</td>
+            <td>${row.hirakataDO || "--"}</td>
+          </tr>
+        `;
+      }).join("");
+
+      details.innerHTML = `
+        <summary>
+          <span>${formatDateLabel(dateKey)}</span>
+          <span class="sub-label">${hours.length}件</span>
+        </summary>
+        <div class="table-wrap" style="margin-top:0;">
+          <table class="weather-table">
+            <thead>
+              <tr>
+                <th>時刻</th>
+                <th>瀬田川</th>
+                <th>天ケ瀬</th>
+                <th>水位</th>
+                <th>水温</th>
+                <th>濁度</th>
+                <th>DO</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+      container.appendChild(details);
+    });
   } catch (_) {
-    return [];
+    container.innerHTML = '<div class="sub-label">history.json がまだ作成されていません（Actionsが1回走ると生成されます）</div>';
   }
 }
 
-function renderHistory() {
-  const list = loadHistory();
-  const tbody = document.getElementById("history-tbody");
-  if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="7">履歴はまだありません</td></tr>';
+// === CSV出力（Excelで文字化けしないUTF-8 BOM付き） ===
+function exportHistoryCsv() {
+  const dates = Object.keys(cachedHistory).sort().reverse();
+  if (!dates.length) {
+    alert("出力できる履歴データがまだありません。");
     return;
   }
-  tbody.innerHTML = list.map((item) => `
-    <tr>
-      <td>${item.time}</td>
-      <td>${item.setagawa}</td>
-      <td>${item.amagase}</td>
-      <td>${item.level}</td>
-      <td>${item.temp}</td>
-      <td>${item.turb}</td>
-      <td>${item.pressure}</td>
-    </tr>
-  `).join("");
-}
 
-function saveHistoryEntry() {
+  const lines = ["日付,時刻,瀬田川洗堰全放流量,天ケ瀬ダム全放流量,枚方水位,枚方水温,枚方濁度,枚方DO,枚方更新日時"];
+  for (const dateKey of dates) {
+    const hoursMap = cachedHistory[dateKey] || {};
+    const hours = Object.keys(hoursMap).sort();
+    for (const hKey of hours) {
+      const r = hoursMap[hKey];
+      lines.push([
+        dateKey,
+        hKey,
+        r.setagawaFlow || "",
+        r.amagaseFlow || "",
+        r.hirakataLevel || "",
+        r.hirakataWaterTemp || "",
+        r.hirakataTurbidity || "",
+        r.hirakataDO || "",
+        r.hirakataUpdatedAt || ""
+      ].join(","));
+    }
+  }
+
+  const bom = "\uFEFF";
+  const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
   const now = new Date();
-  const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-  const pressureFull = document.getElementById("pressure-text").textContent || "--";
-  const pressureShort = pressureFull.split(" ")[0];
-
-  const entry = {
-    time: timeStr,
-    setagawa: document.getElementById("setagawa-flow").textContent,
-    amagase: document.getElementById("amagase-flow").textContent,
-    level: document.getElementById("hirakata-level").textContent,
-    temp: document.getElementById("hirakata-temp").textContent,
-    turb: document.getElementById("hirakata-turb").textContent,
-    pressure: pressureShort
-  };
-
-  const list = loadHistory();
-  list.unshift(entry);
-  if (list.length > 30) list.length = 30;
-  try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
-  } catch (_) {}
-  renderHistory();
+  a.href = url;
+  a.download = `yodogawa_history_${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 async function refreshAll() {
@@ -387,20 +447,15 @@ async function refreshAll() {
   document.getElementById("tide-text").textContent = calcTideText();
   document.getElementById("moon-text").textContent = calcMoonText();
 
-  await Promise.allSettled([fetchJmaStatus(), fetchOpenMeteo(), fetchHydroData()]);
+  await Promise.allSettled([fetchJmaStatus(), fetchOpenMeteo(), fetchHydroData(), fetchHistory()]);
 
   const now = new Date();
   btn.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())} 更新`;
-  saveHistoryEntry();
 }
 
 document.getElementById("btn-refresh").addEventListener("click", refreshAll);
-document.getElementById("btn-clear-history").addEventListener("click", () => {
-  localStorage.removeItem(HISTORY_KEY);
-  renderHistory();
-});
+document.getElementById("btn-export-csv").addEventListener("click", exportHistoryCsv);
 
 updateClockAndShip();
 setInterval(updateClockAndShip, 10000);
-renderHistory();
 refreshAll();
