@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -17,8 +18,11 @@ def fetch_text(url, referer=None):
         except UnicodeDecodeError:
             return raw.decode("shift_jis", errors="ignore")
 
+now = datetime.now(JST)
 data = {
-    "updatedAt": datetime.now(JST).strftime("%m/%d %H:%M"),
+    "updatedAt": now.strftime("%m/%d %H:%M"),
+    "dateKey": now.strftime("%Y-%m-%d"),
+    "hourKey": now.strftime("%H:00"),
     "setagawaFlow": "--.--",
     "amagaseFlow": "--.--",
     "hirakataLevel": "--.--",
@@ -74,7 +78,6 @@ if data["setagawaFlow"] == "--.--":
         print("setagawa error:", e)
 
 # 3. 天ケ瀬ダム
-now = datetime.now(JST)
 base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
 for i in range(7):
     dt = base - timedelta(minutes=i * 10)
@@ -89,7 +92,37 @@ for i in range(7):
     except Exception:
         continue
 
+# 4. 最新 data.json を保存
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
+
+# 5. 履歴 history.json に追記保存（1時間ごとの最新値で上書き）
+history_path = "history.json"
+history = {}
+if os.path.exists(history_path):
+    try:
+        with open(history_path, "r", encoding="utf-8") as f:
+            history = json.load(f)
+    except Exception:
+        history = {}
+
+date_key = data["dateKey"]
+hour_key = data["hourKey"]
+if date_key not in history:
+    history[date_key] = {}
+
+history[date_key][hour_key] = {
+    "updatedAt": data["updatedAt"],
+    "setagawaFlow": data["setagawaFlow"],
+    "amagaseFlow": data["amagaseFlow"],
+    "hirakataLevel": data["hirakataLevel"],
+    "hirakataWaterTemp": data["hirakataWaterTemp"],
+    "hirakataTurbidity": data["hirakataTurbidity"],
+    "hirakataDO": data["hirakataDO"],
+    "hirakataUpdatedAt": data["hirakataUpdatedAt"]
+}
+
+with open(history_path, "w", encoding="utf-8") as f:
+    json.dump(history, f, ensure_ascii=False, indent=2)
 
 print("Saved:", data)
