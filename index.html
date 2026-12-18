@@ -135,32 +135,15 @@
       </div>
     </section>
 
-    <!-- 取得履歴 -->
+    <!-- 過去データ履歴（GitHub自動保存・日付別アコーディオン＋CSV出力） -->
     <section class="card">
-      <details class="details-box no-border">
-        <summary class="history-summary">取得履歴を見る（最大30件）</summary>
-        <div class="history-actions">
-          <button id="btn-clear-history" class="btn-mini">履歴を消去</button>
-        </div>
-        <div class="table-wrap">
-          <table class="weather-table">
-            <thead>
-              <tr>
-                <th>日時</th>
-                <th>瀬田川</th>
-                <th>天ケ瀬</th>
-                <th>水位</th>
-                <th>水温</th>
-                <th>濁度</th>
-                <th>気圧</th>
-              </tr>
-            </thead>
-            <tbody id="history-tbody">
-              <tr><td colspan="7">履歴はまだありません</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <div class="card-header">
+        <span class="label">淀川 過去データ履歴（自動保存）</span>
+        <button id="btn-export-csv" class="btn-mini">CSV出力</button>
+      </div>
+      <div id="history-container" class="history-container">
+        <div class="sub-label">履歴を読み込み中...</div>
+      </div>
     </section>
   </div>
 
