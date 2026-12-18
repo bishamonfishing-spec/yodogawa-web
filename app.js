@@ -14,7 +14,6 @@ function updateClockAndShip() {
   const mm = pad2(now.getMinutes());
   document.getElementById("clock").textContent = `${yy}年${m}月${d}日(${dow}) ${ampm}${pad2(hh)}:${mm}`;
 
-  // 浚渫船の位置（0〜6: 9:30=0, 10:30=3, 13:00=6）
   const mins = hh * 60 + now.getMinutes();
   let shipPos = 0;
   let shipLabel = "出航前";
@@ -31,41 +30,14 @@ function updateClockAndShip() {
     shipPos = 6;
     shipLabel = "到達済み (位置 6/6)";
   }
-  const pct = (shipPos / 6) * 100;
-  document.getElementById("ship-icon").style.left = `${pct}%`;
+  document.getElementById("ship-icon").style.left = `${(shipPos / 6) * 100}%`;
   document.getElementById("ship-status").textContent = shipLabel;
 }
 
-async function fetchWithTimeout(url, ms = 7000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  try {
-    const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.text();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function fetchDirect(url) {
-  return await fetchWithTimeout(url, 7000);
-}
-
-// ブラウザのCORS制限を回避する中継取得（複数候補で順番に試行）
-async function fetchViaProxy(url) {
-  const proxies = [
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-    `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
-    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
-  ];
-  for (const p of proxies) {
-    try {
-      const text = await fetchWithTimeout(p, 7000);
-      if (text && text.trim().length > 10) return text;
-    } catch (_) {}
-  }
-  return null;
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.text();
 }
 
 function getWeatherEmoji(code) {
@@ -341,79 +313,18 @@ async function fetchOpenMeteo() {
   }
 }
 
+// GitHub Actions が15分おきに生成する data.json を直接読む（爆速＆100%安定）
 async function fetchHydroData() {
-  // 1. bass-blog.com から枚方の「水位・水温・濁度・DO」＋あれば「瀬田川放流量」をまとめて取得
-  const bassTask = fetchViaProxy("https://bass-blog.com/yodogawa/").then((html) => {
-    if (!html) return false;
-    const text = new DOMParser().parseFromString(html, "text/html").body.textContent || "";
-
-    const lv = text.match(/水位[^0-9\-]{0,15}(-?[0-9]+(?:\.[0-9]+)?)\s*m/i)
-            || text.match(/水位[^0-9\-]{0,15}(-?[0-9]+(?:\.[0-9]+)?)/);
-    if (lv) document.getElementById("hirakata-level").textContent = lv[1];
-
-    const wt = text.match(/水温[^0-9]{0,15}([0-9]+(?:\.[0-9]+)?)\s*[℃°]/);
-    if (wt) document.getElementById("hirakata-temp").textContent = `${wt[1]}°C`;
-
-    const tb = text.match(/濁度[^0-9]{0,15}([0-9]+(?:\.[0-9]+)?)/);
-    if (tb) document.getElementById("hirakata-turb").textContent = `${tb[1]}度`;
-
-    const doM = text.match(/(?:溶存酸素|DO)[^0-9]{0,15}([0-9]+(?:\.[0-9]+)?)/i);
-    if (doM) document.getElementById("hirakata-do").textContent = `${doM[1]}mg/L`;
-
-    const up = text.match(/更新日時\s*[：:]\s*(\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2})/);
-    if (up) document.getElementById("hirakata-updated").textContent = up[1];
-
-    const seta = text.match(/瀬田川[^0-9]{0,20}([0-9]+(?:\.[0-9]+)?)/);
-    if (seta) {
-      document.getElementById("setagawa-flow").textContent = seta[1];
-      return true;
-    }
-    return false;
-  });
-
-  // 2. 瀬田川洗堰（bass-blogに無かった場合のみXMLからフォールバック取得）
-  const setaTask = bassTask.then(async (foundInBlog) => {
-    if (foundInBlog) return;
-    const xml = await fetchViaProxy("https://www.kkr.mlit.go.jp/biwako/hydrology.xml");
-    if (!xml) {
-      document.getElementById("setagawa-flow").textContent = "--.--";
-      return;
-    }
-    let m = xml.match(/<[^>]*?(?:flow|discharge|weir|hou|ryu|outflow|seta)[^>]*?>\s*([0-9]+(?:\.[0-9]+)?)/i)
-         || xml.match(/([0-9]+(?:\.[0-9]+)?)\s*(?:m3\/s|m³\/s|ｍ３／ｓ|m)/i);
-    if (m) {
-      document.getElementById("setagawa-flow").textContent = m[1];
-    }
-  });
-
-  // 3. 天ケ瀬ダム
-  const amagaseTask = (async () => {
-    const now = new Date();
-    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), Math.floor(now.getMinutes() / 10) * 10);
-    for (let i = 0; i <= 6; i++) {
-      const dt = new Date(base.getTime() - i * 10 * 60000);
-      const ymd = `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}`;
-      const hm = `${pad2(dt.getHours())}${pad2(dt.getMinutes())}`;
-      const url = `https://www.river.go.jp/kawabou/file/files/tmlist/dam/${ymd}/${hm}/2206700700001.json`;
-      const txt = await fetchViaProxy(url);
-      if (!txt) continue;
-      try {
-        const obj = JSON.parse(txt);
-        if (obj.obsValue && obj.obsValue.allDisch != null) {
-          document.getElementById("amagase-flow").textContent = Number(obj.obsValue.allDisch).toFixed(2);
-          return;
-        }
-      } catch (_) {
-        const m = txt.match(/"allDisch"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
-        if (m) {
-          document.getElementById("amagase-flow").textContent = m[1];
-          return;
-        }
-      }
-    }
-  })();
-
-  await Promise.allSettled([bassTask, setaTask, amagaseTask]);
+  try {
+    const data = JSON.parse(await fetchDirect(`./data.json?t=${Date.now()}`));
+    document.getElementById("setagawa-flow").textContent = data.setagawaFlow || "--.--";
+    document.getElementById("amagase-flow").textContent = data.amagaseFlow || "--.--";
+    document.getElementById("hirakata-level").textContent = data.hirakataLevel || "--.--";
+    document.getElementById("hirakata-temp").textContent = data.hirakataWaterTemp || "--°C";
+    document.getElementById("hirakata-turb").textContent = data.hirakataTurbidity || "--度";
+    document.getElementById("hirakata-do").textContent = data.hirakataDO || "--mg/L";
+    document.getElementById("hirakata-updated").textContent = data.hirakataUpdatedAt || data.updatedAt || "--/-- --:--";
+  } catch (_) {}
 }
 
 // === 履歴機能（localStorage） ===
