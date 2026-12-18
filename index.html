@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>淀川モニター</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="淀川モニター">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- 最上部：淀川タイトル / リアルタイム時計＋更新ボタン -->
+    <header class="header">
+      <h1 class="title">淀川</h1>
+      <div class="header-right">
+        <div id="clock" class="clock">--年--月--日(-) --:--</div>
+        <button id="btn-refresh" class="btn-refresh">--:-- 更新</button>
+      </div>
+    </header>
+
+    <!-- 放流量（2列） -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="label">瀬田川洗堰 放流量</div>
+        <div class="value"><span id="setagawa-flow">--.--</span><span class="unit">m³/s</span></div>
+      </div>
+      <div class="card">
+        <div class="label">天ケ瀬ダム 放流量</div>
+        <div class="value"><span id="amagase-flow">--.--</span><span class="unit">m³/s</span></div>
+      </div>
+    </section>
+
+    <!-- 浚渫船（放流到達）ステータスバー -->
+    <section class="card">
+      <div class="card-header">
+        <span class="label">放流到達イメージ（浚渫船）</span>
+        <span id="ship-status" class="sub-label">--</span>
+      </div>
+      <div class="ship-track">
+        <div class="ship-line"></div>
+        <div id="ship-icon" class="ship-icon" style="left: 0%;">🚢</div>
+      </div>
+      <div class="ship-labels">
+        <span>9:30</span>
+        <span>10:30</span>
+        <span>13:00</span>
+      </div>
+    </section>
+
+    <!-- 枚方 水位・水温・濁度・DO -->
+    <section class="card">
+      <div class="card-header">
+        <span class="label">枚方 水況</span>
+        <span id="hirakata-updated" class="sub-label">--/-- --:--</span>
+      </div>
+      <div class="grid-4">
+        <div>
+          <div class="mini-label">水位</div>
+          <div class="mini-value"><span id="hirakata-level">--.--</span><span class="mini-unit">m</span></div>
+        </div>
+        <div>
+          <div class="mini-label">水温</div>
+          <div class="mini-value" id="hirakata-temp">--°C</div>
+        </div>
+        <div>
+          <div class="mini-label">濁度</div>
+          <div class="mini-value" id="hirakata-turb">--度</div>
+        </div>
+        <div>
+          <div class="mini-label">DO</div>
+          <div class="mini-value" id="hirakata-do">--mg/L</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 潮汐・月齢・気圧 -->
+    <section class="card info-list">
+      <div class="info-row">
+        <span class="info-key">潮汐</span>
+        <span id="tide-text" class="info-val">計算中...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">月齢</span>
+        <span id="moon-text" class="info-val">計算中...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">気圧</span>
+        <span id="pressure-text" class="info-val">----hPa (3h: --)</span>
+      </div>
+    </section>
+
+    <!-- 気象庁ステータス・影響目安 -->
+    <section class="card">
+      <div class="card-header">
+        <span class="label">気象ステータス</span>
+        <span id="weather-status" class="status-badge">取得中</span>
+      </div>
+      <div id="weather-impact" class="text-block">読み込み中...</div>
+      <details class="details-box">
+        <summary>気象庁 概況全文を見る</summary>
+        <div id="weather-reason" class="text-block small">読み込み中...</div>
+      </details>
+    </section>
+
+    <!-- 先7日間の変化予測 -->
+    <section class="card">
+      <div class="label">先7日間の変化予測</div>
+      <div id="weather-forecast" class="text-block">読み込み中...</div>
+    </section>
+
+    <!-- 時間別天気（前後48時間） -->
+    <section class="card">
+      <div class="label">時間別 天気・風・気圧</div>
+      <div class="table-wrap">
+        <table class="weather-table">
+          <thead>
+            <tr>
+              <th>時刻</th>
+              <th>天気</th>
+              <th>気温</th>
+              <th>降水</th>
+              <th>雨量</th>
+              <th>風向/速</th>
+              <th>気圧</th>
+            </tr>
+          </thead>
+          <tbody id="weather-tbody">
+            <tr><td colspan="7">読み込み中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 取得履歴 -->
+    <section class="card">
+      <details class="details-box no-border">
+        <summary class="history-summary">取得履歴を見る（最大30件）</summary>
+        <div class="history-actions">
+          <button id="btn-clear-history" class="btn-mini">履歴を消去</button>
+        </div>
+        <div class="table-wrap">
+          <table class="weather-table">
+            <thead>
+              <tr>
+                <th>日時</th>
+                <th>瀬田川</th>
+                <th>天ケ瀬</th>
+                <th>水位</th>
+                <th>水温</th>
+                <th>濁度</th>
+                <th>気圧</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr><td colspan="7">履歴はまだありません</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
