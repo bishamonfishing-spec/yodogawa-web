@@ -181,6 +181,16 @@
       "hirakataTurbidity": "7.2度",
       "hirakataDO": "6mg/L",
       "hirakataUpdatedAt": "12/19 13:44"
+    },
+    "15:00": {
+      "updatedAt": "12/19 15:01",
+      "setagawaFlow": "100",
+      "amagaseFlow": "118.98",
+      "hirakataLevel": "-3.62",
+      "hirakataWaterTemp": "13.3°C",
+      "hirakataTurbidity": "7.4度",
+      "hirakataDO": "6mg/L",
+      "hirakataUpdatedAt": "12/19 14:44"
     }
   }
 }
