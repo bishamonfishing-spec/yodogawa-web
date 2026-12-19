@@ -305,14 +305,14 @@
       "hirakataUpdatedAt": "12/20 01:44"
     },
     "03:00": {
-      "updatedAt": "12/20 03:10",
+      "updatedAt": "12/20 03:53",
       "setagawaFlow": "100",
-      "amagaseFlow": "118.75",
-      "hirakataLevel": "-3.63",
+      "amagaseFlow": "118.82",
+      "hirakataLevel": "-3.64",
       "hirakataWaterTemp": "13.0°C",
-      "hirakataTurbidity": "7.0度",
+      "hirakataTurbidity": "6.8度",
       "hirakataDO": "6mg/L",
-      "hirakataUpdatedAt": "12/20 02:43"
+      "hirakataUpdatedAt": "12/20 03:43"
     }
   }
 }
