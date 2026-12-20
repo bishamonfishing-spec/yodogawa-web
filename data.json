@@ -1,12 +1,12 @@
 {
-  "updatedAt": "12/20 10:31",
+  "updatedAt": "12/20 11:18",
   "dateKey": "2026-12-20",
-  "hourKey": "10:00",
+  "hourKey": "11:00",
   "setagawaFlow": "100",
-  "amagaseFlow": "118.43",
-  "hirakataLevel": "-3.64",
-  "hirakataWaterTemp": "12.7°C",
+  "amagaseFlow": "118.49",
+  "hirakataLevel": "-3.62",
+  "hirakataWaterTemp": "12.6°C",
   "hirakataTurbidity": "6.5度",
   "hirakataDO": "6mg/L",
-  "hirakataUpdatedAt": "12/20 09:43"
+  "hirakataUpdatedAt": "12/20 10:43"
 }
