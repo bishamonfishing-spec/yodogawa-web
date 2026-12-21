@@ -25,14 +25,12 @@
 
     <!-- 上段：瀬田川洗堰 ＆ 天ケ瀬ダム 白枠ボックス -->
     <section class="w-dam-boxes">
-      <!-- 左枠：瀬田川洗堰 -->
       <fieldset class="w-dam-box left-box">
         <legend>～瀬田川洗堰～</legend>
         <div class="w-dam-line">放流量 : <span id="setagawa-flow">--.--</span> m³/s</div>
         <div class="w-dam-line">琵琶湖水位 : <span id="biwako-level">--</span> cm</div>
       </fieldset>
 
-      <!-- 右枠：天ケ瀬ダム -->
       <fieldset class="w-dam-box right-box">
         <legend>～天ケ瀬ダム～</legend>
         <div class="w-dam-line">放流量 : <span id="amagase-flow">--.--</span> m³/s</div>
@@ -41,21 +39,21 @@
       </fieldset>
     </section>
 
-    <!-- 潮・月・気圧 -->
-    <section class="w-astro-block">
-      <div id="tide-text" class="w-tide">潮: 計算中...</div>
-      <div id="moon-text" class="w-moon">月: 計算中...</div>
-      <div id="pressure-text" class="w-pressure">気圧: ----hPa (--)</div>
-    </section>
-
-    <!-- 中段左右2分割：左に枚方データ＋履歴・抜粋元ボタン / 右に浚渫船＆気象状況 -->
+    <!-- 中段左右2分割 -->
     <section class="w-mid-grid">
-      <!-- 左側：枚方データ -->
+      <!-- 左側：潮・月・気圧 ＋ 枚方データ ＋ 履歴・抜粋元ボタン -->
       <div class="w-hirakata-col">
+        <div class="w-astro-block">
+          <div id="tide-text" class="w-tide">潮: 計算中...</div>
+          <div id="moon-text" class="w-moon">月: 計算中...</div>
+          <div id="pressure-text" class="w-pressure">気圧: ----hPa (--)</div>
+        </div>
+
         <div class="w-hira-line">枚方水位: <span id="hirakata-level">--.--</span> <span id="level-arrow" class="w-arrow"></span> m</div>
         <div class="w-hira-line">枚方水温: <span id="hirakata-temp">--°C</span></div>
         <div class="w-hira-line">枚方濁度: <span id="hirakata-turb">--度</span></div>
         <div class="w-hira-line">枚方溶存酸素: <span id="hirakata-do">--mg/L</span></div>
+
         <div class="w-hira-bottom-row">
           <span class="w-hira-sub">更新日時 : <span id="hirakata-updated">--/-- --:--</span></span>
           <a href="./history.html" class="w-btn-history">履歴</a>
@@ -63,9 +61,22 @@
         </div>
       </div>
 
-      <!-- 右側：浚渫船 ＆ 気象気圧状況 -->
+      <!-- 右側：各河川敷公園 営業時間 ＋ 浚渫船 ＋ 気象気圧状況 -->
       <div class="w-right-boxes">
-        <!-- 上枠：浚渫船 -->
+        <!-- 上枠：各河川敷公園 営業時間 一覧（クリックで別ページジャンプ ＋ GPS ON） -->
+        <div id="park-box-card" class="w-box clickable park-card">
+          <div class="w-park-header-row">
+            <span class="w-box-title" style="margin:0;">～各河川敷公園 営業時間 一覧～</span>
+            <button type="button" id="btn-gps-toggle" class="w-btn-gps">GPS OFF</button>
+          </div>
+          <div class="w-park-status-line">
+            <span>現在地 : <strong id="nearest-park-name">未取得</strong></span>
+            <span class="w-park-remain">【閉園まで残り <span id="park-countdown">-- : -- : --</span>】</span>
+          </div>
+          <div id="park-sub-info" class="w-park-sub-note">タップで一覧表へ ／ GPS ONで最寄り駐車場を自動監視</div>
+        </div>
+
+        <!-- 中枠：浚渫船 -->
         <div class="w-box">
           <div class="w-box-title">～浚渫船 現在位置～</div>
           <div class="w-ship-track">
