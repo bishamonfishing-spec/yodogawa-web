@@ -167,7 +167,8 @@ body {
   color: #9ca3af;
 }
 
-.w-btn-history {
+.w-btn-history,
+.w-btn-source {
   display: inline-block;
   padding: 8px 18px;
   border-radius: 8px;
@@ -180,26 +181,9 @@ body {
   cursor: pointer;
 }
 
-.w-btn-history:hover {
-  background: rgba(20, 184, 166, 0.3);
-}
-
-.w-btn-source {
-  display: inline-block;
-  padding: 8px 18px;
-  border-radius: 2px;
-  border: 1px solid #ffffff;
-  background-color: #ffffff;
-  color: #111827;
-  font-size: 15px;
-  font-weight: 800;
-  text-decoration: none;
-  cursor: pointer;
-  line-height: 1.2;
-}
-
+.w-btn-history:hover,
 .w-btn-source:hover {
-  background-color: #e5e7eb;
+  background: rgba(20, 184, 166, 0.3);
 }
 
 /* 右側ボックス（河川敷公園・浚渫船・気象状況） */
