@@ -68,7 +68,58 @@ body {
 .w-top-divider {
   border: none;
   border-top: 3px solid #ffffff;
-  margin: 10px 0 16px 0;
+  margin: 10px 0 14px 0;
+}
+
+/* イレギュラー気象 事前警告バナー */
+.w-irregular-banner {
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.36) 0%, rgba(127, 29, 29, 0.28) 100%);
+  border: 2px solid #ef4444;
+  border-radius: 10px;
+  padding: 11px 15px;
+  margin-bottom: 14px;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.28);
+}
+
+.w-irregular-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #fef2f2;
+  line-height: 1.5;
+}
+
+.w-irregular-item + .w-irregular-item {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(248, 113, 113, 0.45);
+}
+
+.w-irregular-badge {
+  display: inline-block;
+  background-color: #ef4444;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  animation: pulseAlert 1.4s infinite;
+}
+
+.w-irregular-sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fca5a5;
+  margin-top: 2px;
+}
+
+@keyframes pulseAlert {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 /* 上段：瀬田川洗堰 ＆ 天ケ瀬ダム 白枠ボックス */
@@ -344,12 +395,6 @@ body {
   font-size: 12px;
   color: #9ca3af;
   margin-top: 6px;
-}
-
-.w-jma-raw {
-  margin-top: 8px;
-  color: #38bdf8;
-  cursor: pointer;
 }
 
 /* 時間別天気テーブル */
