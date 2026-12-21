@@ -93,15 +93,6 @@ def parse_float(val):
     except ValueError:
         return None
 
-def walk_items(obj):
-    if isinstance(obj, dict):
-        yield obj
-        for v in obj.values():
-            yield from walk_items(v)
-    elif isinstance(obj, list):
-        for item in obj:
-            yield from walk_items(item)
-
 now = datetime.now(JST)
 tide_str, moon_str = calc_tide_and_moon(now)
 
@@ -132,8 +123,8 @@ referer_wq = "https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obs
 
 # ==============================================================================
 # 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー (tmlist/qwtr/.../2206800600003.json)
+#    キー確定: obsValue.wtrtmp (水温), obsValue.turbdty (濁度), obsValue.dox (DO), obsValue.obsTime
 # ==============================================================================
-wq_found = False
 check_times = [now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=h) for h in range(5)]
 for m in range(18):
     dt = base - timedelta(minutes=m * 10)
@@ -147,53 +138,26 @@ for dt in check_times:
     try:
         txt = fetch_text(url, referer=referer_wq)
         obj = json.loads(txt)
-        print(f"[QWTR HIT] {dt.strftime('%Y/%m/%d %H:%M')}:", json.dumps(obj, ensure_ascii=False))
+        obs = obj.get("obsValue", {})
 
-        obs = obj.get("obsValue", obj)
-        wt = None
-        do_val = None
-        tb = None
-
-        # キー名で直接取得を試行
-        for k, v in (obs.items() if isinstance(obs, dict) else []):
-            kl = k.lower()
-            fv = parse_float(v)
-            if fv is None:
-                continue
-            if any(x in kl for x in ["temp", "suion", "wtr"]):
-                wt = fv
-            elif kl in ("do", "doval", "youzon") or "dissolved" in kl:
-                do_val = fv
-            elif any(x in kl for x in ["turb", "dakudo"]):
-                tb = fv
-
-        # もしリスト形式（obsValues / valList 等）で入っている場合の対応
-        if wt is None and isinstance(obs, dict):
-            for list_key in ["obsValues", "values", "data", "valList"]:
-                arr = obs.get(list_key)
-                if isinstance(arr, list) and len(arr) >= 5:
-                    wt = parse_float(arr[0])
-                    do_val = parse_float(arr[2])
-                    tb = parse_float(arr[4])
-                    break
+        wt = parse_float(obs.get("wtrtmp"))
+        tb = parse_float(obs.get("turbdty"))
+        do_val = parse_float(obs.get("dox"))
 
         if wt is not None:
             data["hirakataWaterTemp"] = f"{wt:.1f}°C"
-        if do_val is not None:
-            data["hirakataDO"] = f"{do_val:.1f}mg/L"
         if tb is not None:
             data["hirakataTurbidity"] = f"{tb:.1f}度"
+        if do_val is not None:
+            data["hirakataDO"] = f"{do_val:.1f}mg/L"
 
-        # JSON内に観測時刻文字列があればそれを採用、なければファイル時刻を採用
-        obs_time = obj.get("obsTime") or obj.get("time") or dt.strftime("%m/%d %H:%M")
-        if isinstance(obs_time, str) and len(obs_time) >= 16 and "-" in obs_time:
-            data["hirakataUpdatedAt"] = f"{obs_time[5:7]}/{obs_time[8:10]} {obs_time[11:16]}"
-        elif isinstance(obs_time, str) and "/" in obs_time and len(obs_time) >= 16:
+        obs_time = obs.get("obsTime") or dt.strftime("%Y/%m/%d %H:%M")
+        if isinstance(obs_time, str) and len(obs_time) >= 16:
             data["hirakataUpdatedAt"] = f"{obs_time[5:10]} {obs_time[11:16]}"
         else:
             data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
 
-        wq_found = True
+        print(f"[QWTR OK] {data['hirakataUpdatedAt']} 水温={data['hirakataWaterTemp']} 濁度={data['hirakataTurbidity']} DO={data['hirakataDO']}")
         break
     except Exception:
         continue
@@ -213,7 +177,7 @@ for obs_code in ["2206800100003", "2206800100001", "2206800100002", "22068001000
             wl = None
             if isinstance(obs, dict):
                 for k, v in obs.items():
-                    if any(x in k.lower() for x in ["level", "wl", "suii", "stg", "val"]):
+                    if k.lower() in ("stg", "waterlevel", "wl", "suii"):
                         fv = parse_float(v)
                         if fv is not None and -10.0 < fv < 30.0:
                             wl = fv
