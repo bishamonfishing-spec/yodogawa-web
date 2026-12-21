@@ -298,4 +298,234 @@
     }
 
     // 保存済みレコード + 過去補完データを合体した完全な1行オブジェクトを返す
-    function buildFullRow(dateKey,
+    function buildFullRow(dateKey, hKey, rawRow) {
+      const isoKey = `${dateKey}T${hKey}`;
+      const wx = archiveWeatherMap[isoKey] || {};
+      return {
+        tide: rawRow.tide || getTideForDate(dateKey),
+        moon: rawRow.moon || getMoonForDate(dateKey),
+        pressure: (rawRow.pressure && rawRow.pressure !== "----hPa") ? rawRow.pressure : (wx.pressure || "--"),
+        weatherStatus: rawRow.weatherStatus || "--",
+        weather: rawRow.weather || wx.weather || "--",
+        temp: rawRow.temp || wx.temp || "--",
+        pop: rawRow.pop || wx.pop || "--",
+        rain: rawRow.rain || wx.rain || "--",
+        wind: rawRow.wind || wx.wind || "--",
+        setagawaFlow: rawRow.setagawaFlow || "--",
+        amagaseFlow: rawRow.amagaseFlow || "--",
+        hirakataLevel: rawRow.hirakataLevel || "--",
+        hirakataWaterTemp: (rawRow.hirakataWaterTemp || "--").replace(/\s+/g, ""),
+        hirakataTurbidity: rawRow.hirakataTurbidity || "--",
+        hirakataDO: rawRow.hirakataDO || "--",
+        hirakataUpdatedAt: rawRow.hirakataUpdatedAt || ""
+      };
+    }
+
+    function formatDateLabel(dateKey) {
+      const d = new Date(`${dateKey}T00:00:00`);
+      const yy = String(d.getFullYear()).slice(-2);
+      const mm = pad2(d.getMonth() + 1);
+      const dd = pad2(d.getDate());
+      return `${yy}.${mm}.${dd}(${DOW_FULL[d.getDay()]})`;
+    }
+
+    function renderDetailForPeriod(periodKey, periodLabel) {
+      const area = document.getElementById("detail-area");
+      const allDates = Object.keys(historyData).sort().reverse();
+      const targetDates = allDates.filter((d) => d.startsWith(periodKey));
+
+      if (!targetDates.length) {
+        area.innerHTML = `<div class="h-placeholder">${periodLabel} のデータはありません</div>`;
+        return;
+      }
+
+      area.innerHTML = `<div style="font-size:12px;color:#aaaaaa;margin-bottom:6px;">表示中：${periodLabel}（${targetDates.length}日分）</div>`;
+
+      targetDates.forEach((dateKey) => {
+        const hoursMap = historyData[dateKey] || {};
+        const hours = Object.keys(hoursMap).sort();
+        const details = document.createElement("details");
+        details.className = "h-day-card";
+
+        const rowsHtml = hours.map((hKey) => {
+          const hh = parseInt(hKey.split(":")[0], 10);
+          const ampmLabel = `${hh < 12 ? "AM" : "PM"}${pad2(hh)}:00`;
+          const r = buildFullRow(dateKey, hKey, hoursMap[hKey]);
+          return `
+            <tr>
+              <td>${ampmLabel}</td>
+              <td>${r.tide}</td>
+              <td>${r.moon}</td>
+              <td>${r.pressure}</td>
+              <td>${r.weatherStatus}</td>
+              <td>${r.weather}</td>
+              <td>${r.temp}</td>
+              <td>${r.pop}</td>
+              <td>${r.rain}</td>
+              <td>${r.wind}</td>
+              <td>${r.setagawaFlow}</td>
+              <td>${r.amagaseFlow}</td>
+              <td>${r.hirakataLevel}</td>
+              <td>${r.hirakataWaterTemp}</td>
+              <td>${r.hirakataTurbidity}</td>
+              <td>${r.hirakataDO}</td>
+            </tr>
+          `;
+        }).join("");
+
+        details.innerHTML = `
+          <summary>
+            <span>${formatDateLabel(dateKey)}</span>
+            <span style="font-size:11px;color:#cccccc;">${hours.length}件</span>
+          </summary>
+          <div class="h-table-scroll">
+            <table class="h-table">
+              <thead>
+                <tr>
+                  <th>日付 / 時間</th>
+                  <th>潮周り</th>
+                  <th>月齢</th>
+                  <th>気圧</th>
+                  <th>気象情報</th>
+                  <th>天候</th>
+                  <th>気温</th>
+                  <th>降水%</th>
+                  <th>降水量</th>
+                  <th>風向き</th>
+                  <th>瀬田川洗堰<br>全放流量</th>
+                  <th>天ヶ瀬ダム<br>全放流量</th>
+                  <th>枚方<br>水位</th>
+                  <th>枚方<br>水温</th>
+                  <th>枚方<br>濁度</th>
+                  <th>枚方<br>DO</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+        area.appendChild(details);
+      });
+    }
+
+    async function fetchPastWeatherBackup() {
+      try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_direction_10m,wind_speed_10m,pressure_msl&wind_speed_unit=ms&timezone=Asia%2FTokyo&past_days=14&forecast_days=1";
+        const res = await fetch(url, { cache: "no-store" });
+        const data = await res.json();
+        const h = data.hourly || {};
+        const times = h.time || [];
+        for (let i = 0; i < times.length; i++) {
+          archiveWeatherMap[times[i]] = {
+            pressure: h.pressure_msl[i] != null ? `${Math.round(h.pressure_msl[i])}hPa` : "--",
+            weather: getWeatherEmoji(h.weather_code[i]),
+            temp: h.temperature_2m[i] != null ? `${h.temperature_2m[i].toFixed(1)}℃` : "--",
+            pop: h.precipitation_probability[i] != null ? `${h.precipitation_probability[i]}%` : "--",
+            rain: h.precipitation[i] != null ? `${h.precipitation[i].toFixed(1)}mm` : "--",
+            wind: (h.wind_direction_10m[i] != null && h.wind_speed_10m[i] != null)
+              ? `${getWindDirArrow(h.wind_direction_10m[i])}${h.wind_speed_10m[i].toFixed(1)}m/s`
+              : "--"
+          };
+        }
+      } catch (_) {}
+    }
+
+    async function initHistoryPage() {
+      const listEl = document.getElementById("period-list");
+      try {
+        const [histRes] = await Promise.all([
+          fetch(`./history.json?t=${Date.now()}`, { cache: "no-store" }),
+          fetchPastWeatherBackup()
+        ]);
+        historyData = await histRes.json();
+        const dates = Object.keys(historyData).sort().reverse();
+
+        if (!dates.length) {
+          listEl.innerHTML += '<div style="font-size:11px;color:#aaa;padding:6px;">データ蓄積待ち</div>';
+          return;
+        }
+
+        const periods = [];
+        const seen = new Set();
+        for (const d of dates) {
+          const ym = d.slice(0, 7);
+          const y = d.slice(0, 4);
+          if (!seen.has(ym)) {
+            seen.add(ym);
+            const [yy, mm] = ym.split("-");
+            periods.push({ key: ym, label: `● ${yy}年${parseInt(mm, 10)}月` });
+          }
+          if (!seen.has(y)) {
+            seen.add(y);
+            periods.push({ key: y, label: `● ${y}年データ` });
+          }
+        }
+
+        periods.forEach((p) => {
+          const btn = document.createElement("button");
+          btn.className = "h-period-btn";
+          btn.textContent = p.label;
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".h-period-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            renderDetailForPeriod(p.key, p.label.replace("● ", ""));
+          });
+          listEl.appendChild(btn);
+        });
+      } catch (_) {
+        listEl.innerHTML += '<div style="font-size:11px;color:#ff8888;padding:6px;">履歴の読み込みに失敗しました</div>';
+      }
+    }
+
+    function exportCsv() {
+      const dates = Object.keys(historyData).sort().reverse();
+      if (!dates.length) {
+        alert("出力できる履歴データがまだありません。");
+        return;
+      }
+      const lines = ["日付,時刻,潮周り,月齢,気圧,気象情報,天候,気温,降水%,降水量,風向き,瀬田川洗堰全放流量,天ヶ瀬ダム全放流量,枚方水位,枚方水温,枚方濁度,枚方DO,枚方更新日時"];
+      for (const dateKey of dates) {
+        const hoursMap = historyData[dateKey] || {};
+        const hours = Object.keys(hoursMap).sort();
+        for (const hKey of hours) {
+          const r = buildFullRow(dateKey, hKey, hoursMap[hKey]);
+          lines.push([
+            dateKey,
+            hKey,
+            r.tide,
+            r.moon,
+            r.pressure,
+            r.weatherStatus,
+            r.weather,
+            r.temp,
+            r.pop,
+            r.rain,
+            r.wind,
+            r.setagawaFlow,
+            r.amagaseFlow,
+            r.hirakataLevel,
+            r.hirakataWaterTemp,
+            r.hirakataTurbidity,
+            r.hirakataDO,
+            r.hirakataUpdatedAt
+          ].join(","));
+        }
+      }
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const now = new Date();
+      a.href = url;
+      a.download = `yodogawa_history_${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btn-csv").addEventListener("click", exportCsv);
+    initHistoryPage();
+  </script>
+</body>
+</html>
