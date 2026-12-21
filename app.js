@@ -316,6 +316,134 @@ document.addEventListener("DOMContentLoaded", () => {
 
   setInterval(updateParkCountdown, 1000);
 
+  // ===== イレギュラー気象（寒波・冬将軍・爆弾低気圧・豪雨・スコール・春一番・台風等）の事前自動検知 =====
+  function detectIrregularWeatherEvents(hourly, daily, jmaOverviewText) {
+    const alerts = [];
+    if (!daily || !daily.time) return alerts;
+
+    let prevNoonPress = null;
+    for (let dIdx = 0; dIdx < daily.time.length; dIdx++) {
+      const dStr = daily.time[dIdx];
+      const [yy, mm, dd] = dStr.split("-").map(Number);
+      const dt = new Date(yy, mm - 1, dd);
+      const dayLabel = `${mm}/${dd}(${days[dt.getDay()]})`;
+
+      const noonIdx = hourly.time.indexOf(`${dStr}T12:00`);
+      const noonPress = (noonIdx >= 0 && hourly.pressure_msl) ? Math.round(hourly.pressure_msl[noonIdx]) : null;
+      const pressDiff = (noonPress !== null && prevNoonPress !== null) ? (noonPress - prevNoonPress) : 0;
+
+      const wCode = daily.weather_code[dIdx];
+      const tMax = daily.temperature_2m_max[dIdx];
+      const tMin = daily.temperature_2m_min[dIdx];
+      const wMax = daily.wind_speed_10m_max[dIdx];
+      const wDirDeg = daily.wind_direction_10m_dominant[dIdx];
+      const wDir = windDirName(wDirDeg);
+
+      // その日の1時間ごとの最大降水量・雷雨有無を確認
+      let maxHourlyRain = 0;
+      let hasThunder = false;
+      for (let hIdx = 0; hIdx < hourly.time.length; hIdx++) {
+        if (hourly.time[hIdx].startsWith(dStr)) {
+          const r = hourly.precipitation ? hourly.precipitation[hIdx] : 0;
+          const hc = hourly.weather_code ? hourly.weather_code[hIdx] : 0;
+          if (r > maxHourlyRain) maxHourlyRain = r;
+          if (hc >= 95) hasThunder = true;
+        }
+      }
+      const dailyRainSum = daily.precipitation_sum ? daily.precipitation_sum[dIdx] : 0;
+
+      // 1. 爆弾低気圧・急速な気圧低下の予測
+      if (pressDiff <= -10 || (noonPress !== null && noonPress <= 996)) {
+        alerts.push({
+          title: `警告！爆弾低気圧・急速な気圧低下が ${dayLabel} 頃に発生する可能性があります！`,
+          detail: `日中気圧が前日比 ${pressDiff}hPa（${noonPress}hPa）まで急降下する予測です。荒天や強風に警戒してください。`
+        });
+      }
+
+      // 2. 冬将軍・強い寒波の到来予測（冬型の気圧上昇＋氷点下または雪・季節風）
+      const isWinterMonth = (mm === 12 || mm === 1 || mm === 2 || mm === 3);
+      const isSnowCode = (wCode >= 71 && wCode <= 77) || wCode === 85 || wCode === 86;
+      if (isWinterMonth && (isSnowCode || (tMin <= -0.5 && pressDiff >= 5) || (tMin <= -2.0 && tMax <= 7.0))) {
+        const diffNote = pressDiff >= 4 ? `前日比+${pressDiff}hPaの気圧上昇とともに` : "";
+        alerts.push({
+          title: `警告！冬将軍（強い寒波・冬型気圧配置）が ${dayLabel} 頃に到来する可能性があります！`,
+          detail: `${diffNote}最低気温 ${tMin.toFixed(1)}℃・最高 ${tMax.toFixed(1)}℃（${weatherEmoji(wCode)} / ${wDir} ${wMax.toFixed(1)}m/s）の強い冷え込み予測です。`
+        });
+      }
+
+      // 3. 豪雨・ゲリラ豪雨（スコール）・雷雨の予測
+      if (maxHourlyRain >= 15.0 || dailyRainSum >= 45.0 || hasThunder) {
+        const rainLabel = hasThunder ? "雷を伴う激しい雨（スコール・ゲリラ豪雨）" : "まとまった大雨・豪雨";
+        alerts.push({
+          title: `警告！${rainLabel}が ${dayLabel} 頃に発生する可能性があります！`,
+          detail: `時間最大降水量 ${maxHourlyRain.toFixed(1)}mm / 日降水量 ${dailyRainSum.toFixed(1)}mm が予測されています。急な増水に注意してください。`
+        });
+      }
+
+      // 4. 暴風・春一番の予測
+      const isSpringMonth = (mm === 2 || mm === 3);
+      const isSouthWind = (wDir === "南" || wDir === "南東" || wDir === "南西");
+      if (isSpringMonth && isSouthWind && wMax >= 8.5 && tMax >= 14.0) {
+        alerts.push({
+          title: `警告！春一番（暖かく強い南風）が ${dayLabel} 頃に吹く可能性があります！`,
+          detail: `${wDir}の最大風速 ${wMax.toFixed(1)}m/s・最高気温 ${tMax.toFixed(1)}℃ の予測です。突風や急な気温上昇に注意してください。`
+        });
+      } else if (wMax >= 10.0) {
+        alerts.push({
+          title: `警告！暴風レベルの強風が ${dayLabel} 頃に吹く可能性があります！`,
+          detail: `${wDir}の最大風速 ${wMax.toFixed(1)}m/s が予測されています。`
+        });
+      }
+
+      if (noonPress !== null) {
+        prevNoonPress = noonPress;
+      }
+    }
+
+    // 5. 気象庁概況テキストに台風・線状降水帯・黄砂などの特異現象が含まれる場合
+    if (jmaOverviewText) {
+      const specialKeywords = [
+        { key: "線状降水帯", label: "線状降水帯による猛烈な大雨" },
+        { key: "台風", label: "台風の接近・通過" },
+        { key: "熱帯低気圧", label: "熱帯低気圧の接近" },
+        { key: "黄砂", label: "黄砂の飛来" },
+        { key: "フェーン現象", label: "フェーン現象による異常高温" }
+      ];
+      specialKeywords.forEach(item => {
+        if (jmaOverviewText.includes(item.key)) {
+          alerts.unshift({
+            title: `警告！${item.label}が直近（今日〜明日頃）に発生する可能性があります！`,
+            detail: `気象庁の最新気象概況に「${item.key}」に関する記述が発表されています。`
+          });
+        }
+      });
+    }
+
+    return alerts;
+  }
+
+  function renderIrregularBanner(alerts) {
+    const bannerEl = document.getElementById("irregular-alert-banner");
+    if (!bannerEl) return;
+
+    if (!alerts || alerts.length === 0) {
+      bannerEl.style.display = "none";
+      bannerEl.innerHTML = "";
+      return;
+    }
+
+    bannerEl.innerHTML = alerts.map(a => `
+      <div class="w-irregular-item">
+        <span class="w-irregular-badge">警戒予測</span>
+        <div>
+          <div>${a.title}</div>
+          <span class="w-irregular-sub">${a.detail}</span>
+        </div>
+      </div>
+    `).join("");
+    bannerEl.style.display = "block";
+  }
+
   // ===== 本格的な気象状況解析（気圧配置・傾度・気流・週間気圧トレンド） =====
   function buildMeteorologicalReport(hourly, curIdx, daily) {
     const curPress = hourly.pressure_msl[curIdx];
@@ -448,7 +576,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (hRes.ok) {
             const hist = await hRes.json();
             const todayObj = hist[d.dateKey] || {};
-            const keys = Object.keys(todayObj).sort();
+            const keys = Object.keys(todayObj).filter(k => k.includes(":")).sort();
             if (keys.length >= 2) {
               const prev = parseFloat(todayObj[keys[keys.length - 2]].hirakataLevel);
               const cur = parseFloat(d.hirakataLevel);
@@ -472,9 +600,19 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
+    // 気象庁概況テキストを先に取得（イレギュラー検出にも連動させる）
+    let jmaOverviewText = "";
+    try {
+      const jmaOvRes = await fetch(`https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json?t=${Date.now()}`, { cache: "no-store" });
+      if (jmaOvRes.ok) {
+        const jmaOv = await jmaOvRes.json();
+        jmaOverviewText = (jmaOv.text || "").trim();
+      }
+    } catch (e) {}
+
     // Open-Meteo 7日間数値予報＆時間別予報（キャッシュ無効化付きで随時最新化）
     try {
-      const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&_=${Date.now()}`;
+      const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&_=${Date.now()}`;
       const omRes = await fetch(omUrl, { cache: "no-store" });
       if (omRes.ok) {
         const om = await omRes.json();
@@ -483,6 +621,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const tbody = document.getElementById("weather-tbody");
         const now = new Date();
         const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}T${String(now.getHours()).padStart(2, "0")}:00`;
+
+        // イレギュラー気象の事前検出と警告バナー即時反映
+        const irregularAlerts = detectIrregularWeatherEvents(h, daily, jmaOverviewText);
+        renderIrregularBanner(irregularAlerts);
 
         if (tbody && h && h.time) {
           let rowsHtml = "";
@@ -633,7 +775,6 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshBtn.addEventListener("click", loadWidgetData);
   }
 
-  // タブが再表示された瞬間にも即座に最新データを取得
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       updateClock();
@@ -644,7 +785,6 @@ document.addEventListener("DOMContentLoaded", () => {
   updateClock();
   setInterval(updateClock, 10000);
 
-  // 初回取得 ＋ 10分（600,000ms）ごとに全気象データ・河川データを自動バックグラウンド更新
   loadWidgetData();
   setInterval(loadWidgetData, 10 * 60 * 1000);
 });
