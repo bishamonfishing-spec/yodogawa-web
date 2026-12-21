@@ -82,6 +82,35 @@ def wind_text(deg, spd):
     idx = int((deg + 22.5) // 45.0) % 8
     return f"{dirs[idx]}{arrows[idx]}{spd:.1f}m/s"
 
+def parse_float(val):
+    if val is None:
+        return None
+    s = str(val).strip()
+    if s in ("", "-", "--", "---", "null", "None", "欠測", "閉局"):
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+def find_first_number(obj, keys):
+    if isinstance(obj, dict):
+        for k in keys:
+            if k in obj:
+                v = parse_float(obj[k])
+                if v is not None:
+                    return v
+        for v in obj.values():
+            res = find_first_number(v, keys)
+            if res is not None:
+                return res
+    elif isinstance(obj, list):
+        for item in obj:
+            res = find_first_number(item, keys)
+            if res is not None:
+                return res
+    return None
+
 now = datetime.now(JST)
 tide_str, moon_str = calc_tide_and_moon(now)
 
@@ -107,53 +136,105 @@ data = {
     "hirakataUpdatedAt": "--/-- --:--"
 }
 
-# 1. bass-blog.com から枚方（水位・水温・濁度・DO）＋瀬田川（あれば）を取得
+base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
+referer_wq = "https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obsCd=00003"
+
+# ==============================================================================
+# 1. 国交省 river.go.jp 枚方水質テレメトリー (ofcCd=22068, itmkndCd=006, obsCd=00003)
+# ==============================================================================
+wq_found = False
+for i in range(24):  # 1時間ごとの更新に対応するため最大4時間前まで10分刻みで探索
+    dt = base - timedelta(minutes=i * 10)
+    for folder in ["wq", "wqual", "waterqual"]:
+        url = f"https://www.river.go.jp/kawabou/file/files/tmlist/{folder}/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/2206800600003.json"
+        try:
+            txt = fetch_text(url, referer=referer_wq)
+            obj = json.loads(txt)
+            print(f"[WQ HIT] {folder} {dt.strftime('%H:%M')}:", json.dumps(obj, ensure_ascii=False))
+
+            wt = find_first_number(obj, ["waterTemp", "wtrTemp", "temp", "suion", "val1"])
+            tb = find_first_number(obj, ["turbidity", "turb", "dakudo", "val2"])
+            do_val = find_first_number(obj, ["do", "dissolvedOxygen", "youzon", "val3"])
+            wl = find_first_number(obj, ["waterLevel", "wl", "suii", "stage"])
+
+            if wt is not None:
+                data["hirakataWaterTemp"] = f"{wt:.1f}°C"
+            if tb is not None:
+                data["hirakataTurbidity"] = f"{tb:.1f}度"
+            if do_val is not None:
+                data["hirakataDO"] = f"{do_val:.1f}mg/L"
+            if wl is not None:
+                data["hirakataLevel"] = f"{wl:.2f}"
+
+            data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
+            wq_found = True
+            break
+        except Exception:
+            continue
+    if wq_found:
+        break
+
+if not wq_found:
+    print("[WQ MISS] 2206800600003.json not found in recent 4 hours")
+
+# ==============================================================================
+# 2. 国交省 river.go.jp 枚方水位テレメトリー (ofcCd=22068, itmkndCd=001)
+# ==============================================================================
+if data["hirakataLevel"] == "--.--":
+    # まず事務所マスタから「枚方」の水位観測所コードを特定する
+    hirakata_stg_codes = ["2206800100003", "2206800100001", "2206800100002", "2206800100004", "2206800100005"]
+    try:
+        mst_url = "https://www.river.go.jp/kawabou/file/files/master/obs/22068.json"
+        mst_txt = fetch_text(mst_url, referer=referer_wq)
+        mst_obj = json.loads(mst_txt)
+        for item in (mst_obj if isinstance(mst_obj, list) else mst_obj.get("obsList", [])):
+            name = str(item.get("obsNm", ""))
+            code = str(item.get("obsFcd", "") or item.get("obsCd", ""))
+            if "枚方" in name and code:
+                print("[MASTER HIT]", name, code)
+                if len(code) == 13 and code not in hirakata_stg_codes:
+                    hirakata_stg_codes.insert(0, code)
+    except Exception:
+        pass
+
+    for obs_code in hirakata_stg_codes:
+        stg_found = False
+        for i in range(7):
+            dt = base - timedelta(minutes=i * 10)
+            url = f"https://www.river.go.jp/kawabou/file/files/tmlist/stg/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{obs_code}.json"
+            try:
+                txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
+                obj = json.loads(txt)
+                print(f"[STG HIT] {obs_code} {dt.strftime('%H:%M')}:", json.dumps(obj, ensure_ascii=False)[:250])
+                wl = find_first_number(obj, ["waterLevel", "wl", "suii", "obsValue"])
+                if wl is not None and -10.0 < wl < 30.0:
+                    data["hirakataLevel"] = f"{wl:.2f}"
+                    if data["hirakataUpdatedAt"] == "--/-- --:--":
+                        data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
+                    stg_found = True
+                    break
+            except Exception:
+                continue
+        if stg_found:
+            break
+
+# ==============================================================================
+# 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 (hydrology.xml)
+# ==============================================================================
 try:
-    html = fetch_text("https://bass-blog.com/yodogawa/")
-    plain = re.sub(r"<[^>]+>", " ", html)
-    plain = re.sub(r"\s+", " ", plain)
-
-    m = re.search(r"水位[^0-9\-]{0,15}(-?[0-9]+(?:\.[0-9]+)?)\s*m", plain, re.I) or re.search(r"水位[^0-9\-]{0,15}(-?[0-9]+(?:\.[0-9]+)?)", plain)
-    if m:
-        data["hirakataLevel"] = m.group(1)
-
-    m = re.search(r"水温[^0-9]{0,15}([0-9]+(?:\.[0-9]+)?)\s*[℃°]", plain)
-    if m:
-        data["hirakataWaterTemp"] = f"{m.group(1)}°C"
-
-    m = re.search(r"濁度[^0-9]{0,15}([0-9]+(?:\.[0-9]+)?)", plain)
-    if m:
-        data["hirakataTurbidity"] = f"{m.group(1)}度"
-
-    m = re.search(r"(?:溶存酸素|DO)[^0-9]{0,15}([0-9]+(?:\.[0-9]+)?)", plain, re.I)
-    if m:
-        data["hirakataDO"] = f"{m.group(1)}mg/L"
-
-    m = re.search(r"更新日時\s*[：:]\s*(\d{1,2}/\d{1,2}\s+\d{1,2}:\d{2})", plain)
-    if m:
-        data["hirakataUpdatedAt"] = m.group(1)
-
-    m = re.search(r"瀬田川[^0-9]{0,20}([0-9]+(?:\.[0-9]+)?)", plain)
+    xml = fetch_text("https://www.kkr.mlit.go.jp/biwako/hydrology.xml")
+    m = re.search(r"<[^>]*?(?:flow|discharge|weir|hou|ryu|outflow|seta)[^>]*?>\s*([0-9]+(?:\.[0-9]+)?)", xml, re.I)
+    if not m:
+        plain = re.sub(r"<[^>]+>", " ", xml)
+        m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(?:m3/s|m³/s|m)", plain, re.I)
     if m:
         data["setagawaFlow"] = m.group(1)
 except Exception as e:
-    print("bass-blog error:", e)
+    print("setagawa error:", e)
 
-# 2. 瀬田川洗堰（bass-blogに無ければXMLから取得）
-if data["setagawaFlow"] == "--.--":
-    try:
-        xml = fetch_text("https://www.kkr.mlit.go.jp/biwako/hydrology.xml")
-        m = re.search(r"<[^>]*?(?:flow|discharge|weir|hou|ryu|outflow|seta)[^>]*?>\s*([0-9]+(?:\.[0-9]+)?)", xml, re.I)
-        if not m:
-            plain = re.sub(r"<[^>]+>", " ", xml)
-            m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(?:m3/s|m³/s|m)", plain, re.I)
-        if m:
-            data["setagawaFlow"] = m.group(1)
-    except Exception as e:
-        print("setagawa error:", e)
-
-# 3. 天ケ瀬ダム
-base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
+# ==============================================================================
+# 4. 国交省 river.go.jp 天ケ瀬ダム 放流量 (2206700700001)
+# ==============================================================================
 for i in range(7):
     dt = base - timedelta(minutes=i * 10)
     url = f"https://www.river.go.jp/kawabou/file/files/tmlist/dam/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/2206700700001.json"
@@ -167,7 +248,9 @@ for i in range(7):
     except Exception:
         continue
 
-# 4. 天候・気温・降水%・降水量・風向き・気圧（Open-Meteo）
+# ==============================================================================
+# 5. 天候・気温・降水%・降水量・風向き・気圧（Open-Meteo）
+# ==============================================================================
 try:
     om_url = "https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_direction_10m,wind_speed_10m,pressure_msl&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=1"
     om = json.loads(fetch_text(om_url))
@@ -197,7 +280,9 @@ try:
 except Exception as e:
     print("open-meteo error:", e)
 
-# 5. 気象状況（JMA）
+# ==============================================================================
+# 6. 気象状況（気象庁 JMA）
+# ==============================================================================
 try:
     red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "大気の状態が不安定", "大気が非常に不安定", "雷雲", "雷を伴", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
     orange = ["寒波", "強い寒気", "冬型の気圧配置", "南岸低気圧", "メイストーム", "春一番", "木枯らし", "梅雨前線", "秋雨前線", "夕立", "ゲリラ豪雨", "大雨", "大雪", "突風"]
@@ -208,4 +293,60 @@ try:
     r = [k for k in red if k in overview]
     o = [k for k in orange if k in overview]
     y = [k for k in yellow if k in overview]
-    if
+    if r:
+        data["weatherStatus"] = f"⚠ {'・'.join(r[:2])}"
+    elif o:
+        data["weatherStatus"] = f"▲ {'・'.join(o[:2])}"
+    elif y:
+        data["weatherStatus"] = f"● {'・'.join(y[:2])}"
+    elif "高気圧に覆われ" in overview:
+        data["weatherStatus"] = "高気圧（安定）"
+    else:
+        data["weatherStatus"] = "平常"
+except Exception as e:
+    print("jma error:", e)
+
+# ==============================================================================
+# 7. 最新 data.json ＆ history.json 保存
+# ==============================================================================
+with open("data.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+
+history_path = "history.json"
+history = {}
+if os.path.exists(history_path):
+    try:
+        with open(history_path, "r", encoding="utf-8") as f:
+            history = json.load(f)
+    except Exception:
+        history = {}
+
+date_key = data["dateKey"]
+hour_key = data["hourKey"]
+if date_key not in history:
+    history[date_key] = {}
+
+history[date_key][hour_key] = {
+    "updatedAt": data["updatedAt"],
+    "tide": data["tide"],
+    "moon": data["moon"],
+    "pressure": data["pressure"],
+    "weatherStatus": data["weatherStatus"],
+    "weather": data["weather"],
+    "temp": data["temp"],
+    "pop": data["pop"],
+    "rain": data["rain"],
+    "wind": data["wind"],
+    "setagawaFlow": data["setagawaFlow"],
+    "amagaseFlow": data["amagaseFlow"],
+    "hirakataLevel": data["hirakataLevel"],
+    "hirakataWaterTemp": data["hirakataWaterTemp"],
+    "hirakataTurbidity": data["hirakataTurbidity"],
+    "hirakataDO": data["hirakataDO"],
+    "hirakataUpdatedAt": data["hirakataUpdatedAt"]
+}
+
+with open(history_path, "w", encoding="utf-8") as f:
+    json.dump(history, f, ensure_ascii=False, indent=2)
+
+print("Saved:", data)
