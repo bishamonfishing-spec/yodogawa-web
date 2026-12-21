@@ -124,6 +124,7 @@
       overflow-x: auto;
       max-height: 540px;
       overflow-y: auto;
+      display: none;
     }
     table {
       width: 100%;
@@ -266,7 +267,7 @@
       </div>
 
       <div class="top-actions">
-        <button id="btn-export-csv" class="btn btn-csv">CSV出力</button>
+        <button id="btn-export-csv" class="btn btn-csv" type="button">CSV出力</button>
         <a href="./index.html" class="btn btn-close">閉じる</a>
       </div>
     </div>
@@ -276,11 +277,11 @@
   </div>
 
   <!-- 気象状況詳細モーダル -->
-  <div id="weather-modal" class="modal-overlay" onclick="if(event.target===this) closeWeatherModal();">
+  <div id="weather-modal" class="modal-overlay">
     <div class="modal-box">
       <div class="modal-header">
         <div id="modal-title" class="modal-date-title">気象詳細データ</div>
-        <button class="btn btn-close" style="padding:5px 14px; font-size:13px;" onclick="closeWeatherModal()">閉じる</button>
+        <button id="btn-modal-close" class="btn btn-close" type="button" style="padding:5px 14px; font-size:13px;">閉じる</button>
       </div>
       <div id="modal-slot-tabs" class="slot-tabs"></div>
       <div id="modal-body"></div>
@@ -297,6 +298,15 @@
     let allHistory = {};
     let currentYm = "";
     let modalDateStr = "";
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function getSlotKeyFromHour(hourKey) {
       const h = parseInt(hourKey.split(":")[0], 10);
@@ -342,7 +352,6 @@
       const tabsEl = document.getElementById("modal-slot-tabs");
       const bodyEl = document.getElementById("modal-body");
 
-      // 利用可能なスロットを判定
       let activeSlot = slotKey;
       if (!reports[activeSlot]) {
         const available = SLOT_DEFS.find(s => reports[s.key]);
@@ -352,13 +361,18 @@
       tabsEl.innerHTML = SLOT_DEFS.map(s => {
         const exists = !!reports[s.key];
         const cls = `slot-tab-btn ${s.key === activeSlot ? "active" : ""} ${!exists ? "disabled" : ""}`;
-        const onclick = exists ? `onclick="renderModalSlot('${s.key}')"` : "";
-        return `<button class="${cls}" ${onclick}>${s.label}</button>`;
+        return `<button type="button" class="${cls}" data-slot="${s.key}" ${!exists ? "disabled" : ""}>${s.label}</button>`;
       }).join("");
+
+      tabsEl.querySelectorAll(".slot-tab-btn:not(.disabled)").forEach(btn => {
+        btn.addEventListener("click", () => {
+          renderModalSlot(btn.dataset.slot);
+        });
+      });
 
       const rep = reports[activeSlot];
       if (!rep) {
-        bodyEl.innerHTML = `<div class="empty-msg">この時間帯の気象詳細データはまだ保存されていません。<br>（本設定反映後の毎時更新から自動記録されます）</div>`;
+        bodyEl.innerHTML = `<div class="empty-msg">この時間帯の気象詳細データはまだ保存されていません。<br>（毎時自動更新が実行されると各時間帯の解析・7日間予測が順次記録されます）</div>`;
         return;
       }
 
@@ -375,21 +389,21 @@
           }
         }
         fcRows += `<tr style="border-bottom:1px solid #2e302b;">
-          <td style="padding:6px 4px; font-weight:700;">${row.dateLabel}</td>
-          <td style="padding:6px 4px;">${row.weatherLabel}</td>
-          <td style="padding:6px 4px;"><span style="color:#f87171;">${row.tempMax}℃</span> / <span style="color:#60a5fa;">${row.tempMin}℃</span></td>
-          <td style="padding:6px 4px;">${row.popMax}</td>
-          <td style="padding:6px 4px;">${row.windText}</td>
+          <td style="padding:6px 4px; font-weight:700;">${escapeHtml(row.dateLabel || "--")}</td>
+          <td style="padding:6px 4px;">${escapeHtml(row.weatherLabel || "--")}</td>
+          <td style="padding:6px 4px;"><span style="color:#f87171;">${escapeHtml(row.tempMax || "--")}℃</span> / <span style="color:#60a5fa;">${escapeHtml(row.tempMin || "--")}℃</span></td>
+          <td style="padding:6px 4px;">${escapeHtml(row.popMax || "--")}</td>
+          <td style="padding:6px 4px;">${escapeHtml(row.windText || "--")}</td>
           <td style="padding:6px 4px;">${pressStr}</td>
         </tr>`;
       });
 
-      const jmaHtml = (rep.jmaWeekly || []).join("<br>");
+      const jmaHtml = (rep.jmaWeekly || []).map(line => escapeHtml(line)).join("<br>");
 
       bodyEl.innerHTML = `
-        <div style="font-size:12px; color:#34d399; margin-bottom:10px;">記録区分: ${rep.slotLabel || activeSlot} ／ 取得時刻: ${rep.capturedAt || "--"}</div>
+        <div style="font-size:12px; color:#34d399; margin-bottom:10px;">記録区分: ${escapeHtml(rep.slotLabel || activeSlot)} ／ 取得時刻: ${escapeHtml(rep.capturedAt || "--")}</div>
         <div class="m-sec-title">【気象状況の解説】</div>
-        <div class="m-sec-text">${rep.analysisText || "データなし"}</div>
+        <div class="m-sec-text">${escapeHtml(rep.analysisText || "データなし")}</div>
         <div class="m-sec-title">【先7日間の変化予測】</div>
         <div style="overflow-x:auto; margin-bottom:10px;">
           <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:center; white-space:nowrap;">
@@ -480,12 +494,210 @@
       let html = "";
       matchedDates.forEach((dt) => {
         const dayObj = allHistory[dt] || {};
-        // "weatherReports" キーを除外して時刻キーのみ抽出
         const hourKeys = Object.keys(dayObj).filter(k => k.includes(":")).sort();
 
         let rowsHtml = "";
         hourKeys.forEach(hk => {
           const r = dayObj[hk] || {};
           const slotKey    = r.weatherSlot || getSlotKeyFromHour(hk);
-          const setagawa   = r.setagawaFlow ?? "--.--";
-          const biwako     = (r
+          const setagawa   = escapeHtml(r.setagawaFlow ?? "--.--");
+          const biwako     = (r.biwakoLevel !== undefined && r.biwakoLevel !== null && r.biwakoLevel !== "--") ? `${escapeHtml(r.biwakoLevel)} cm` : "-- cm";
+          const damStorage = escapeHtml(r.amagaseStorage ?? "--.--%【---- (20000 x 10³m³)】");
+          const damFlow    = escapeHtml(r.amagaseFlow ?? "--.--");
+          const damInflow  = escapeHtml(r.amagaseInflow ?? "--.--");
+          const hLevel     = escapeHtml(r.hirakataLevel ?? "--.--");
+          const hTemp      = escapeHtml(r.hirakataWaterTemp ?? "--°C");
+          const hTurb      = escapeHtml(r.hirakataTurbidity ?? "--度");
+          const hDO        = escapeHtml(r.hirakataDO ?? "--mg/L");
+          const tide       = escapeHtml(r.tide ?? "--");
+          const moon       = escapeHtml(r.moon ?? "--");
+          const press      = escapeHtml(r.pressure ?? "----hPa");
+          const wStatusRaw = r.weatherStatus ?? "--";
+          const wStatus    = escapeHtml(wStatusRaw);
+          const weather    = escapeHtml(r.weather ?? "--");
+          const temp       = escapeHtml(r.temp ?? "--");
+          const pop        = escapeHtml(r.pop ?? "--");
+          const rain       = escapeHtml(r.rain ?? "--");
+          const wind       = escapeHtml(r.wind ?? "--");
+
+          const statusCell = wStatusRaw !== "--"
+            ? `<button type="button" class="w-status-link" data-date="${escapeHtml(dt)}" data-slot="${escapeHtml(slotKey)}">${wStatus}</button>`
+            : "--";
+
+          rowsHtml += `<tr>
+            <td>${formatAmPmHour(hk)}</td>
+            <td>${setagawa}</td>
+            <td>${biwako}</td>
+            <td>${damStorage}</td>
+            <td>${damFlow}</td>
+            <td>${damInflow}</td>
+            <td>${hLevel}</td>
+            <td>${hTemp}</td>
+            <td>${hTurb}</td>
+            <td>${hDO}</td>
+            <td>${tide}</td>
+            <td>${moon}</td>
+            <td>${press}</td>
+            <td>${statusCell}</td>
+            <td>${weather}</td>
+            <td>${temp}</td>
+            <td>${pop}</td>
+            <td>${rain}</td>
+            <td>${wind}</td>
+          </tr>`;
+        });
+
+        html += `
+          <div class="day-card">
+            <div class="day-header">
+              <div class="day-title"><span class="acc-arrow">▶</span> &nbsp; ${formatDateTitle(dt)}</div>
+              <div class="day-count">${hourKeys.length}件</div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>日付 / 時間</th>
+                    <th>瀬田川洗堰<br>全放流量</th>
+                    <th>琵琶湖<br>水位</th>
+                    <th>天ケ瀬ダム<br>貯水率</th>
+                    <th>天ケ瀬ダム<br>放流量</th>
+                    <th>天ケ瀬ダム<br>流入量</th>
+                    <th>枚方<br>水位</th>
+                    <th>枚方<br>水温</th>
+                    <th>枚方<br>濁度</th>
+                    <th>枚方<br>DO</th>
+                    <th>潮周り</th>
+                    <th>月齢</th>
+                    <th>気圧</th>
+                    <th>気象情報</th>
+                    <th>天候</th>
+                    <th>気温</th>
+                    <th>降水%</th>
+                    <th>降水量</th>
+                    <th>風</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>`;
+      });
+
+      container.innerHTML = html;
+
+      // アコーディオン開閉イベント登録
+      container.querySelectorAll(".day-header").forEach(header => {
+        header.addEventListener("click", () => {
+          const body = header.nextElementSibling;
+          const arrow = header.querySelector(".acc-arrow");
+          if (body.style.display === "block") {
+            body.style.display = "none";
+            if (arrow) arrow.textContent = "▶";
+          } else {
+            body.style.display = "block";
+            if (arrow) arrow.textContent = "▼";
+          }
+        });
+      });
+
+      // 気象情報ボタンクリックイベント登録
+      container.querySelectorAll(".w-status-link").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openWeatherModal(btn.dataset.date, btn.dataset.slot);
+        });
+      });
+    }
+
+    function exportCSV() {
+      const matchedDates = Object.keys(allHistory)
+        .filter(dt => dt.startsWith(currentYm + "-"))
+        .sort();
+      const headers = [
+        "日付", "時間",
+        "瀬田川洗堰全放流量", "琵琶湖水位",
+        "天ケ瀬ダム貯水率", "天ケ瀬ダム放流量", "天ケ瀬ダム流入量",
+        "枚方水位", "枚方水温", "枚方濁度", "枚方DO",
+        "潮周り", "月齢", "気圧", "気象情報", "天候", "気温", "降水%", "降水量", "風"
+      ];
+      const lines = [headers.join(",")];
+
+      matchedDates.forEach(dt => {
+        const dayObj = allHistory[dt] || {};
+        Object.keys(dayObj).filter(k => k.includes(":")).sort().forEach(hk => {
+          const r = dayObj[hk] || {};
+          const biwakoVal = (r.biwakoLevel !== undefined && r.biwakoLevel !== null && r.biwakoLevel !== "--") ? `${r.biwakoLevel} cm` : "";
+          const row = [
+            dt,
+            hk,
+            r.setagawaFlow ?? "",
+            biwakoVal,
+            r.amagaseStorage ?? "",
+            r.amagaseFlow ?? "",
+            r.amagaseInflow ?? "",
+            r.hirakataLevel ?? "",
+            r.hirakataWaterTemp ?? "",
+            r.hirakataTurbidity ?? "",
+            r.hirakataDO ?? "",
+            r.tide ?? "",
+            r.moon ?? "",
+            r.pressure ?? "",
+            r.weatherStatus ?? "",
+            r.weather ?? "",
+            r.temp ?? "",
+            r.pop ?? "",
+            r.rain ?? "",
+            r.wind ?? ""
+          ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+          lines.push(row.join(","));
+        });
+      });
+
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `yodogawa_history_${currentYm || "all"}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function initHistory() {
+      try {
+        const res = await fetch("./history.json?t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          allHistory = await res.json();
+        }
+      } catch (e) {
+        console.error("history.json load error:", e);
+      }
+
+      const yearSelect = document.getElementById("select-year");
+      const monthSelect = document.getElementById("select-month");
+
+      populateYearOptions();
+      populateMonthOptions(yearSelect.value, null);
+      renderMonthData(monthSelect.value);
+
+      yearSelect.addEventListener("change", () => {
+        const prevMonthPart = monthSelect.value.split("-")[1];
+        populateMonthOptions(yearSelect.value, prevMonthPart);
+        renderMonthData(monthSelect.value);
+      });
+
+      monthSelect.addEventListener("change", () => {
+        renderMonthData(monthSelect.value);
+      });
+    }
+
+    document.getElementById("btn-export-csv").addEventListener("click", exportCSV);
+    document.getElementById("btn-modal-close").addEventListener("click", closeWeatherModal);
+    document.getElementById("weather-modal").addEventListener("click", (e) => {
+      if (e.target.id === "weather-modal") closeWeatherModal();
+    });
+
+    initHistory();
+  </script>
+</body>
+</html>
