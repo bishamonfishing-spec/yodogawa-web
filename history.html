@@ -208,7 +208,6 @@
       const nowYear = new Date().getFullYear();
       const yearSet = new Set();
 
-      // 2026年〜2030年まで1年ごとに選択肢を用意（データにそれ以外の年があれば自動追加）
       for (let y = 2026; y <= Math.max(2030, nowYear + 2); y++) {
         yearSet.add(String(y));
       }
@@ -226,7 +225,7 @@
     function populateMonthOptions(selectedYear, preferMonth) {
       const monthSelect = document.getElementById("select-month");
       const options = [];
-      for (let m = 12; m >= 1; m--) {
+      for (let m = 1; m <= 12; m++) {
         const mm = String(m).padStart(2, "0");
         const ym = `${selectedYear}-${mm}`;
         options.push(`<option value="${ym}">${selectedYear}年${mm}月</option>`);
@@ -237,7 +236,6 @@
         const targetYm = `${selectedYear}-${preferMonth}`;
         monthSelect.value = targetYm;
       } else {
-        // データが存在する最新月があればそれを選択、なければ現在月
         const existingMonths = Object.keys(allHistory)
           .filter(dt => dt.startsWith(selectedYear + "-"))
           .map(dt => dt.slice(0, 7))
