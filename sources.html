@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>淀川 データ抜粋元URL</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background-color: #ffffff;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+    .sheet-container {
+      width: 100%;
+      max-width: 960px;
+    }
+    .title-box {
+      border: 1px solid #9ca3af;
+      padding: 16px 24px;
+      margin: 0 auto 24px auto;
+      max-width: 560px;
+      text-align: center;
+    }
+    .title-box h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    th, td {
+      border: 1px solid #374151;
+      padding: 8px 12px;
+      vertical-align: middle;
+      text-align: left;
+    }
+    td.label-col {
+      width: 18%;
+      font-weight: 600;
+      white-space: nowrap;
+      background-color: #f9fafb;
+    }
+    td.val-col {
+      width: 82%;
+      word-break: break-all;
+    }
+    a {
+      color: #7c3aed;
+      text-decoration: underline;
+    }
+    a:hover {
+      color: #4f46e5;
+    }
+    .close-wrap {
+      margin-top: 20px;
+      text-align: center;
+    }
+    .btn-close {
+      padding: 8px 24px;
+      font-size: 14px;
+      font-weight: 700;
+      background: #1f2937;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    @media (max-width: 600px) {
+      .title-box h1 {
+        font-size: 20px;
+      }
+      table {
+        font-size: 12px;
+      }
+      td.label-col {
+        white-space: normal;
+        width: 26%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet-container">
+    <div class="title-box">
+      <h1>淀川 データ抜粋元URL</h1>
+    </div>
+
+    <table>
+      <tbody>
+        <tr>
+          <td class="label-col">瀬田川洗堰</td>
+          <td class="val-col">
+            <a href="https://www.kkr.mlit.go.jp/biwako/index.html" target="_blank" rel="noopener noreferrer">https://www.kkr.mlit.go.jp/biwako/index.html</a>
+          </td>
+        </tr>
+        <tr>
+          <td class="label-col">天ケ瀬ダム</td>
+          <td class="val-col">
+            <a href="https://www1.river.go.jp/search/data-view/1368060475060/DA01?from=2026-12-15&to=2026-12-21" target="_blank" rel="noopener noreferrer">https://www1.river.go.jp/search/data-view/1368060475060/DA01?from=2026-12-15&to=2026-12-21</a>
+          </td>
+        </tr>
+        <tr>
+          <td class="label-col">枚方水位</td>
+          <td class="val-col">
+            <a href="https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html" target="_blank" rel="noopener noreferrer">https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html</a>
+          </td>
+        </tr>
+        <tr>
+          <td class="label-col">枚方水質</td>
+          <td class="val-col">
+            <a href="https://www.river.go.jp/kawabou/pcfull/tm?itmkndCd=6&ofcCd=22068&obsCd=3&isCurrent=true&fld=0" target="_blank" rel="noopener noreferrer">https://www.river.go.jp/kawabou/pcfull/tm?itmkndCd=6&ofcCd=22068&obsCd=3&isCurrent=true&fld=0</a>
+          </td>
+        </tr>
+        <tr>
+          <td class="label-col">天候、月齢、気圧</td>
+          <td class="val-col">
+            Open-Meteoから抜粋<br>
+            世界中の気象予報・過去データ・大気質・海洋情報をAPIキー不要で取得できる<br>
+            オープンソースの無料天気APIで、非商用利用なら登録不要で使える点が特徴。
+          </td>
+        </tr>
+        <tr>
+          <td class="label-col">潮周り</td>
+          <td class="val-col">
+            国立天文台・海上保安庁が採用している太陽と月の黄経差（角度差 0° ～360° ）の<br>
+            「天文計算」をAIに直接実行させ算出させています（そのため旧暦での表示ではありません）
+          </td>
+        </tr>
+        <tr>
+          <td class="label-col">気象データ</td>
+          <td class="val-col">
+            気象庁が公開している大阪府（エリアコード 270000）の天気概況データ<br>
+            <a href="https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json" target="_blank" rel="noopener noreferrer">https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="close-wrap">
+      <button class="btn-close" onclick="window.close()">ウィンドウを閉じる</button>
+    </div>
+  </div>
+</body>
+</html>
