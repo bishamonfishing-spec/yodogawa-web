@@ -105,7 +105,7 @@ def find_first_number(obj, keys):
             if res is not None:
                 return res
     elif isinstance(obj, list):
-        for item in obj:
+        for item in reversed(obj):  # 時系列配列の場合は後ろ（最新）から探す
             res = find_first_number(item, keys)
             if res is not None:
                 return res
@@ -140,83 +140,92 @@ base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
 referer_wq = "https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obsCd=00003"
 
 # ==============================================================================
-# 1. 国交省 river.go.jp 枚方水質テレメトリー (ofcCd=22068, itmkndCd=006, obsCd=00003)
+# 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー (2206800600003)
+#    ※ 1時間ごとの正時(00分)更新のため、正時を中心に探索＋全候補ディレクトリを試行
 # ==============================================================================
 wq_found = False
-for i in range(24):  # 1時間ごとの更新に対応するため最大4時間前まで10分刻みで探索
-    dt = base - timedelta(minutes=i * 10)
-    for folder in ["wq", "wqual", "waterqual"]:
-        url = f"https://www.river.go.jp/kawabou/file/files/tmlist/{folder}/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/2206800600003.json"
+candidate_paths = [
+    "tmlist/wqual/{ymd}/{hm}/2206800600003.json",
+    "tmlist/wq/{ymd}/{hm}/2206800600003.json",
+    "tmlist/water/{ymd}/{hm}/2206800600003.json",
+    "tm/wqual/{ymd}/{hm}/2206800600003.json",
+    "tm/wq/{ymd}/{hm}/2206800600003.json",
+    "tmlist/wqual/2206800600003.json",
+    "tmlist/wq/2206800600003.json",
+]
+
+# 正時（00分）の時刻リストを優先作成し、その後に10分刻みも追加
+check_times = []
+cur_hour = now.replace(minute=0, second=0, microsecond=0)
+for h_back in range(5):
+    check_times.append(cur_hour - timedelta(hours=h_back))
+for m_back in range(18):
+    dt = base - timedelta(minutes=m_back * 10)
+    if dt not in check_times:
+        check_times.append(dt)
+
+for dt in check_times:
+    ymd = dt.strftime("%Y%m%d")
+    hm = dt.strftime("%H%M")
+    for pattern in candidate_paths:
+        url = "https://www.river.go.jp/kawabou/file/files/" + pattern.format(ymd=ymd, hm=hm)
         try:
             txt = fetch_text(url, referer=referer_wq)
             obj = json.loads(txt)
-            print(f"[WQ HIT] {folder} {dt.strftime('%H:%M')}:", json.dumps(obj, ensure_ascii=False))
+            print(f"[WQ HIT] {url}:", json.dumps(obj, ensure_ascii=False)[:400])
 
-            wt = find_first_number(obj, ["waterTemp", "wtrTemp", "temp", "suion", "val1"])
-            tb = find_first_number(obj, ["turbidity", "turb", "dakudo", "val2"])
-            do_val = find_first_number(obj, ["do", "dissolvedOxygen", "youzon", "val3"])
-            wl = find_first_number(obj, ["waterLevel", "wl", "suii", "stage"])
+            # 国交省水質テレメトリーの各項目キー（水温・DO・濁度）を探索
+            wt = find_first_number(obj, ["waterTemp", "wtrTemp", "temp", "suion", "val1", "obsVal1"])
+            do_val = find_first_number(obj, ["do", "dissolvedOxygen", "youzon", "val3", "obsVal3"])
+            tb = find_first_number(obj, ["turbidity", "turb", "dakudo", "val5", "obsVal5"])
+
+            # もし数値配列/リスト形式で並んでいる場合（枚方大橋左岸の順番: 水温, pH, DO, 導電率, 濁度, アンモニウム, 塩分, COD）
+            if wt is None and isinstance(obj, dict):
+                obs_v = obj.get("obsValue") or obj.get("values") or obj.get("data")
+                if isinstance(obs_v, list) and len(obs_v) >= 5:
+                    wt = parse_float(obs_v[0])
+                    do_val = parse_float(obs_v[2])
+                    tb = parse_float(obs_v[4])
 
             if wt is not None:
                 data["hirakataWaterTemp"] = f"{wt:.1f}°C"
-            if tb is not None:
-                data["hirakataTurbidity"] = f"{tb:.1f}度"
             if do_val is not None:
                 data["hirakataDO"] = f"{do_val:.1f}mg/L"
-            if wl is not None:
-                data["hirakataLevel"] = f"{wl:.2f}"
+            if tb is not None:
+                data["hirakataTurbidity"] = f"{tb:.1f}度"
 
-            data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
-            wq_found = True
-            break
+            if any(x is not None for x in (wt, do_val, tb)):
+                data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
+                wq_found = True
+                break
         except Exception:
             continue
     if wq_found:
         break
 
 if not wq_found:
-    print("[WQ MISS] 2206800600003.json not found in recent 4 hours")
+    print("[WQ MISS] Could not locate 2206800600003.json")
 
 # ==============================================================================
-# 2. 国交省 river.go.jp 枚方水位テレメトリー (ofcCd=22068, itmkndCd=001)
+# 2. 国交省 river.go.jp 枚方水位テレメトリー（一旦は既存コードで試行）
 # ==============================================================================
-if data["hirakataLevel"] == "--.--":
-    # まず事務所マスタから「枚方」の水位観測所コードを特定する
-    hirakata_stg_codes = ["2206800100003", "2206800100001", "2206800100002", "2206800100004", "2206800100005"]
-    try:
-        mst_url = "https://www.river.go.jp/kawabou/file/files/master/obs/22068.json"
-        mst_txt = fetch_text(mst_url, referer=referer_wq)
-        mst_obj = json.loads(mst_txt)
-        for item in (mst_obj if isinstance(mst_obj, list) else mst_obj.get("obsList", [])):
-            name = str(item.get("obsNm", ""))
-            code = str(item.get("obsFcd", "") or item.get("obsCd", ""))
-            if "枚方" in name and code:
-                print("[MASTER HIT]", name, code)
-                if len(code) == 13 and code not in hirakata_stg_codes:
-                    hirakata_stg_codes.insert(0, code)
-    except Exception:
-        pass
-
-    for obs_code in hirakata_stg_codes:
-        stg_found = False
-        for i in range(7):
-            dt = base - timedelta(minutes=i * 10)
-            url = f"https://www.river.go.jp/kawabou/file/files/tmlist/stg/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{obs_code}.json"
-            try:
-                txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
-                obj = json.loads(txt)
-                print(f"[STG HIT] {obs_code} {dt.strftime('%H:%M')}:", json.dumps(obj, ensure_ascii=False)[:250])
-                wl = find_first_number(obj, ["waterLevel", "wl", "suii", "obsValue"])
-                if wl is not None and -10.0 < wl < 30.0:
-                    data["hirakataLevel"] = f"{wl:.2f}"
-                    if data["hirakataUpdatedAt"] == "--/-- --:--":
-                        data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
-                    stg_found = True
-                    break
-            except Exception:
-                continue
-        if stg_found:
-            break
+for obs_code in ["2206800100003", "2206800100001", "2206800100002"]:
+    stg_found = False
+    for i in range(7):
+        dt = base - timedelta(minutes=i * 10)
+        url = f"https://www.river.go.jp/kawabou/file/files/tmlist/stg/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{obs_code}.json"
+        try:
+            txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
+            obj = json.loads(txt)
+            wl = find_first_number(obj, ["waterLevel", "wl", "suii", "obsValue"])
+            if wl is not None and -10.0 < wl < 30.0:
+                data["hirakataLevel"] = f"{wl:.2f}"
+                stg_found = True
+                break
+        except Exception:
+            continue
+    if stg_found:
+        break
 
 # ==============================================================================
 # 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 (hydrology.xml)
