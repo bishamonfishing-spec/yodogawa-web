@@ -14,10 +14,12 @@ def fetch_text(url, referer=None):
         req.add_header("Referer", referer)
     with urllib.request.urlopen(req, timeout=15) as res:
         raw = res.read()
-        try:
-            return raw.decode("utf-8")
-        except UnicodeDecodeError:
-            return raw.decode("shift_jis", errors="ignore")
+        for enc in ("utf-8", "shift_jis", "euc-jp"):
+            try:
+                return raw.decode(enc)
+            except UnicodeDecodeError:
+                continue
+        return raw.decode("utf-8", errors="ignore")
 
 def calc_tide_and_moon(dt):
     jd = dt.timestamp() / 86400.0 + 2440587.5
@@ -123,7 +125,6 @@ referer_wq = "https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obs
 
 # ==============================================================================
 # 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー (tmlist/qwtr/.../2206800600003.json)
-#    キー確定: obsValue.wtrtmp (水温), obsValue.turbdty (濁度), obsValue.dox (DO), obsValue.obsTime
 # ==============================================================================
 check_times = [now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=h) for h in range(5)]
 for m in range(18):
@@ -163,33 +164,49 @@ for dt in check_times:
         continue
 
 # ==============================================================================
-# 2. 国交省 river.go.jp 枚方水位テレメトリー (tmlist/stg/...)
+# 2. 国交省 淀川河川事務所 枚方水位 (https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html)
 # ==============================================================================
-for obs_code in ["2206800100003", "2206800100001", "2206800100002", "2206800100004"]:
-    stg_found = False
-    for i in range(7):
-        dt = base - timedelta(minutes=i * 10)
-        url = f"https://www.river.go.jp/kawabou/file/files/tmlist/stg/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{obs_code}.json"
-        try:
-            txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
-            obj = json.loads(txt)
-            obs = obj.get("obsValue", obj)
-            wl = None
-            if isinstance(obs, dict):
-                for k, v in obs.items():
-                    if k.lower() in ("stg", "waterlevel", "wl", "suii"):
-                        fv = parse_float(v)
-                        if fv is not None and -10.0 < fv < 30.0:
-                            wl = fv
-                            break
-            if wl is not None:
-                data["hirakataLevel"] = f"{wl:.2f}"
-                stg_found = True
-                break
-        except Exception:
-            continue
-    if stg_found:
-        break
+suii_url = "https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html"
+try:
+    suii_html = fetch_text(suii_url)
+    # まずテーブルセル内の「HH:MM」と「水位（小数2桁）」のペア、または td 内の水位値を探索
+    # 例: <td>10:40</td><td>-3.65</td> や <td>2026/12/21 10:40</td>...<td>-3.65</td>
+    row_matches = re.findall(
+        r"<tr[^>]*>(.*?)</tr>",
+        suii_html,
+        re.I | re.S
+    )
+    wl_found = None
+    for row in row_matches:
+        cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, re.I | re.S)]
+        if len(cells) >= 2 and re.search(r"\d{1,2}:\d{2}", " ".join(cells)):
+            for c in cells:
+                m_val = re.fullmatch(r"([+-]?\d+\.\d{2})", c)
+                if m_val:
+                    v = float(m_val.group(1))
+                    if -10.0 <= v <= 20.0:
+                        wl_found = v
+                        break
+        if wl_found is not None:
+            break
+
+    # テーブル行で見つからない場合は、テキスト全体から「現在水位 / 水位」直後の小数2桁数値を探索
+    if wl_found is None:
+        plain_suii = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", suii_html))
+        print("[SUII PLAIN]", plain_suii[:400])
+        m_wl = re.search(r"(?:現在水位|水位)[^0-9\-+]{0,20}([+-]?\d+\.\d{2})", plain_suii)
+        if m_wl:
+            v = float(m_wl.group(1))
+            if -10.0 <= v <= 20.0:
+                wl_found = v
+
+    if wl_found is not None:
+        data["hirakataLevel"] = f"{wl_found:.2f}"
+        print(f"[SUII OK] hirakataLevel={data['hirakataLevel']}")
+    else:
+        print("[SUII MISS] HTML len=", len(suii_html))
+except Exception as e:
+    print("[SUII ERR]", e)
 
 # ==============================================================================
 # 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 (hydrology.xml)
