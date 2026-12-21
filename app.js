@@ -332,7 +332,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const cloudNow = hourly.cloud_cover ? hourly.cloud_cover[curIdx] : null;
     const dewNow = hourly.dew_point_2m ? hourly.dew_point_2m[curIdx] : null;
 
-    // 1. 気圧配置と気圧傾向の診断
     let synopticText = "";
     if (curPress >= 1022 && Math.abs(diffPast3h) < 1.2 && diffNext6h >= -1.5) {
       synopticText = `海面更正気圧は${Math.round(curPress)}hPaと優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。`;
@@ -348,7 +347,6 @@ document.addEventListener("DOMContentLoaded", () => {
       synopticText = `気圧は${Math.round(curPress)}hPaで推移しており、目先6時間は${trendWord}（${diffNext6h >= 0 ? "+" : ""}${diffNext6h.toFixed(1)}hPa）です。`;
     }
 
-    // 2. 気流・気温・水蒸気（露点）・雲量の解析
     let airMassText = "";
     if (windSpd >= 5.5) {
       airMassText = `大阪平野では${dirName}よりの強い季節風（${windSpd.toFixed(1)}m/s）が吹き抜けており、寒気移流や気圧傾度の増大が顕著です。`;
@@ -377,7 +375,6 @@ document.addEventListener("DOMContentLoaded", () => {
       thermoText += `、降水確率は${popNow}%です。`;
     }
 
-    // 3. 向こう7日間の気圧・気温トレンド要約
     let weeklyTrendText = "";
     if (daily && daily.time && daily.time.length >= 2) {
       let maxP = -Infinity, minP = Infinity;
@@ -401,9 +398,14 @@ document.addEventListener("DOMContentLoaded", () => {
     return `${synopticText} ${airMassText} ${thermoText} ${weeklyTrendText}`;
   }
 
+  let isFetchingData = false;
+
   async function loadWidgetData() {
+    if (isFetchingData) return;
+    isFetchingData = true;
+
     try {
-      const res = await fetch("./data.json?t=" + Date.now());
+      const res = await fetch("./data.json?t=" + Date.now(), { cache: "no-store" });
       if (res.ok) {
         const d = await res.json();
         const set = (id, val) => {
@@ -442,7 +444,7 @@ document.addEventListener("DOMContentLoaded", () => {
         set("weather-status", d.weatherStatus);
 
         try {
-          const hRes = await fetch("./history.json?t=" + Date.now());
+          const hRes = await fetch("./history.json?t=" + Date.now(), { cache: "no-store" });
           if (hRes.ok) {
             const hist = await hRes.json();
             const todayObj = hist[d.dateKey] || {};
@@ -464,17 +466,16 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("data.json load error:", e);
     }
 
-    // 見出しラベルを「【気象状況の解説】」に統一
     document.querySelectorAll(".w-detail-title").forEach(el => {
       if (el.textContent.includes("気象状況の解説")) {
         el.textContent = "【気象状況の解説】";
       }
     });
 
-    // Open-Meteo 7日間数値予報＆時間別予報（大阪府枚方〜大阪エリア座標）
+    // Open-Meteo 7日間数値予報＆時間別予報（キャッシュ無効化付きで随時最新化）
     try {
-      const omUrl = "https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7";
-      const omRes = await fetch(omUrl);
+      const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&_=${Date.now()}`;
+      const omRes = await fetch(omUrl, { cache: "no-store" });
       if (omRes.ok) {
         const om = await omRes.json();
         const h = om.hourly;
@@ -498,7 +499,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
           }
 
-          // 本格的な気象状況解析を更新
           const impactEl = document.getElementById("weather-impact");
           if (impactEl) {
             impactEl.textContent = buildMeteorologicalReport(h, curIdx, daily);
@@ -522,7 +522,6 @@ document.addEventListener("DOMContentLoaded", () => {
           tbody.innerHTML = rowsHtml;
         }
 
-        // 先7日間の数値変化予測テーブルを描画
         const fcEl = document.getElementById("weather-forecast");
         if (fcEl && daily && daily.time) {
           let prevNoonPress = null;
@@ -586,9 +585,9 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Open-Meteo error:", e);
     }
 
-    // 気象庁 公式週間天気予報JSON（forecast/270000.json）から大阪府の日別予報を整理して取得
+    // 気象庁 公式週間天気予報JSON（11:00 / 17:00発表・随時更新）
     try {
-      const jmaForecastRes = await fetch("https://www.jma.go.jp/bosai/forecast/data/forecast/270000.json");
+      const jmaForecastRes = await fetch(`https://www.jma.go.jp/bosai/forecast/data/forecast/270000.json?t=${Date.now()}`, { cache: "no-store" });
       if (jmaForecastRes.ok) {
         const jmaList = await jmaForecastRes.json();
         const reasonEl = document.getElementById("weather-reason");
@@ -616,6 +615,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (e) {
       console.error("JMA weekly forecast error:", e);
+    } finally {
+      isFetchingData = false;
     }
   }
 
@@ -632,7 +633,18 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshBtn.addEventListener("click", loadWidgetData);
   }
 
+  // タブが再表示された瞬間にも即座に最新データを取得
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      updateClock();
+      loadWidgetData();
+    }
+  });
+
   updateClock();
   setInterval(updateClock, 10000);
+
+  // 初回取得 ＋ 10分（600,000ms）ごとに全気象データ・河川データを自動バックグラウンド更新
   loadWidgetData();
+  setInterval(loadWidgetData, 10 * 60 * 1000);
 });
