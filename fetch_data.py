@@ -6,6 +6,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 JST = timezone(timedelta(hours=9))
+DAYS_JP = ["日", "月", "火", "水", "木", "金", "土"]
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 
 def fetch_text(url, referer=None):
@@ -76,13 +77,37 @@ def weather_emoji(code):
         return "🌦"
     return "⛈"
 
+def weather_label_full(code):
+    if code is None:
+        return "--"
+    if code == 0:
+        return "☀ 快晴"
+    if code <= 2:
+        return "🌤 晴れ"
+    if code == 3:
+        return "☁ 曇り"
+    if code <= 48:
+        return "🌫 霧"
+    if code <= 67:
+        return "🌧 雨"
+    if code <= 77:
+        return "❄ 雪"
+    if code <= 82:
+        return "🌦 にわか雨"
+    return "⛈ 雷雨"
+
+def wind_dir_name(deg):
+    if deg is None:
+        return "--"
+    dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"]
+    return dirs[int((deg + 22.5) // 45.0) % 8]
+
 def wind_text(deg, spd):
     if deg is None or spd is None:
         return "--"
-    dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"]
     arrows = ["↓", "↙", "←", "↖", "↑", "↗", "→", "↘"]
     idx = int((deg + 22.5) // 45.0) % 8
-    return f"{dirs[idx]}{arrows[idx]}{spd:.1f}m/s"
+    return f"{wind_dir_name(deg)}{arrows[idx]}{spd:.1f}m/s"
 
 def parse_float(val):
     if val is None:
@@ -95,13 +120,100 @@ def parse_float(val):
     except ValueError:
         return None
 
+def get_slot_info(dt):
+    h = dt.hour
+    if h < 11:
+        return "00-10", "AM00:00〜10:59（前日17:00発表基準）"
+    elif h < 17:
+        return "11-16", "AM11:00〜PM16:59（当日11:00発表基準）"
+    else:
+        return "17-23", "PM17:00〜23:59（当日17:00発表基準）"
+
+def build_meteorological_report(hourly, cur_idx, daily):
+    press_list = hourly.get("pressure_msl", [])
+    cur_press = press_list[cur_idx]
+    prev3_press = press_list[cur_idx - 3] if cur_idx >= 3 else cur_press
+    next6_press = press_list[cur_idx + 6] if (cur_idx + 6 < len(press_list)) else cur_press
+    diff_past3h = cur_press - prev3_press
+    diff_next6h = next6_press - cur_press
+
+    wind_deg = hourly.get("wind_direction_10m", [])[cur_idx]
+    wind_spd = hourly.get("wind_speed_10m", [])[cur_idx]
+    dir_name = wind_dir_name(wind_deg)
+    temp_now = hourly.get("temperature_2m", [])[cur_idx]
+    pop_now = hourly.get("precipitation_probability", [])[cur_idx]
+    cloud_list = hourly.get("cloud_cover", [])
+    dew_list = hourly.get("dew_point_2m", [])
+    cloud_now = cloud_list[cur_idx] if cur_idx < len(cloud_list) else None
+    dew_now = dew_list[cur_idx] if cur_idx < len(dew_list) else None
+
+    if cur_press >= 1022 and abs(diff_past3h) < 1.2 and diff_next6h >= -1.5:
+        synoptic = f"海面更正気圧は{round(cur_press)}hPaと優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。"
+    elif diff_past3h <= -2.0 or diff_next6h <= -3.5:
+        rate_str = f"今後6時間で{diff_next6h:.1f}hPaの低下が見込まれ" if diff_next6h <= -3.5 else f"直近3時間で{diff_past3h:.1f}hPa下降しており"
+        synoptic = f"気圧は{round(cur_press)}hPaで、{rate_str}、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。"
+    elif diff_past3h >= 2.0 and dir_name in ("西", "北西", "北"):
+        synoptic = f"低気圧の東進に伴い直近3時間で+{diff_past3h:.1f}hPaと急上昇（現在{round(cur_press)}hPa）しており、西高東低の冬型気圧配置や大陸高気圧の張り出しへ移行しています。"
+    elif cur_press <= 1008:
+        synoptic = f"気圧は{round(cur_press)}hPaと低気圧圏内にあり、大気の状態が不安定で雲が広がりやすい気圧配置です。"
+    else:
+        trend_word = "緩やかな下降傾向" if diff_next6h < -1.0 else ("緩やかな上昇傾向" if diff_next6h > 1.0 else "横ばい圏内")
+        sign_str = "+" if diff_next6h >= 0 else ""
+        synoptic = f"気圧は{round(cur_press)}hPaで推移しており、目先6時間は{trend_word}（{sign_str}{diff_next6h:.1f}hPa）です。"
+
+    if wind_spd >= 5.5:
+        air_mass = f"大阪平野では{dir_name}よりの強い季節風（{wind_spd:.1f}m/s）が吹き抜けており、寒気移流や気圧傾度の増大が顕著です。"
+    elif wind_spd >= 2.5:
+        air_mass = f"地上風は{dir_name}の風{wind_spd:.1f}m/sで、淀川流域の地形に沿った安定した気流が流れています。"
+    else:
+        air_mass = f"地上風は{dir_name} {wind_spd:.1f}m/sと弱く、局地的な風系が主体で対流は穏やかです。"
+
+    thermo = f"現在の気温は{temp_now:.1f}℃"
+    if dew_now is not None:
+        spread = temp_now - dew_now
+        dry_label = "空気が乾燥" if spread >= 8.0 else ("湿潤な空気" if spread <= 2.5 else "適度な湿度")
+        thermo += f"（露点温度{dew_now:.1f}℃・{dry_label}）"
+    if cloud_now is not None:
+        thermo += f"、全雲量は{cloud_now}%で"
+        if cloud_now <= 20:
+            thermo += "放射冷却や日射による昼夜の日較差が大きくなりやすい状況です。"
+        elif cloud_now >= 80:
+            thermo += f"厚い雲に覆われ日較差が抑えられています（降水確率{pop_now}%）。"
+        else:
+            thermo += f"雲が点在する空模様です（降水確率{pop_now}%）。"
+    else:
+        thermo += f"、降水確率は{pop_now}%です。"
+
+    weekly_trend = ""
+    d_times = daily.get("time", [])
+    h_times = hourly.get("time", [])
+    if len(d_times) >= 2:
+        max_p, min_p = -9999, 9999
+        max_day, min_day = "", ""
+        for d_str in d_times:
+            noon_key = f"{d_str}T12:00"
+            if noon_key in h_times:
+                p = round(press_list[h_times.index(noon_key)])
+                _, mm, dd = map(int, d_str.split("-"))
+                if p > max_p:
+                    max_p, max_day = p, f"{mm}/{dd}"
+                if p < min_p:
+                    min_p, min_day = p, f"{mm}/{dd}"
+        if max_p > -9999 and min_p < 9999:
+            amp = max_p - min_p
+            weekly_trend = f"向こう7日間の気圧振幅は{amp}hPa（ピーク: {max_day}の{max_p}hPa ／ ボトム: {min_day}の{min_p}hPa）と予想され、{min_day}前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。"
+
+    return f"{synoptic} {air_mass} {thermo} {weekly_trend}".strip()
+
 now = datetime.now(JST)
 tide_str, moon_str = calc_tide_and_moon(now)
+slot_key, slot_label = get_slot_info(now)
 
 data = {
     "updatedAt": now.strftime("%m/%d %H:%M"),
     "dateKey": now.strftime("%Y-%m-%d"),
     "hourKey": now.strftime("%H:00"),
+    "weatherSlot": slot_key,
     "tide": tide_str,
     "moon": moon_str,
     "pressure": "----hPa",
@@ -127,7 +239,7 @@ base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
 referer_wq = "https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obsCd=00003"
 
 # ==============================================================================
-# 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー (tmlist/qwtr/.../2206800600003.json)
+# 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー (2206800600003.json)
 # ==============================================================================
 check_times = [now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=h) for h in range(5)]
 for m in range(18):
@@ -165,7 +277,7 @@ for dt in check_times:
         continue
 
 # ==============================================================================
-# 2. 国交省 淀川河川事務所 枚方水位 (https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html)
+# 2. 国交省 淀川河川事務所 枚方水位
 # ==============================================================================
 suii_url = "https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html"
 try:
@@ -184,7 +296,7 @@ except Exception as e:
     print("[SUII ERR]", e)
 
 # ==============================================================================
-# 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 ＋ 琵琶湖水位 (hydrology.xml)
+# 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 ＋ 琵琶湖水位
 # ==============================================================================
 try:
     xml = fetch_text("https://www.kkr.mlit.go.jp/biwako/hydrology.xml")
@@ -206,9 +318,7 @@ except Exception as e:
     print("setagawa/biwako error:", e)
 
 # ==============================================================================
-# 4. 国交省 river.go.jp 天ケ瀬ダム 放流量・貯水量・流入量 (2206700700001)
-#    確定キー: allDisch (放流量), storCap (貯水量), allSink (流入量)
-#    計算式: 現在の貯水量 ÷ 20000 × 100
+# 4. 国交省 river.go.jp 天ケ瀬ダム 放流量・貯水量・流入量
 # ==============================================================================
 for i in range(7):
     dt = base - timedelta(minutes=i * 10)
@@ -237,12 +347,22 @@ for i in range(7):
         continue
 
 # ==============================================================================
-# 5. 天候・気温・降水%・降水量・風向き・気圧（Open-Meteo）
+# 5. Open-Meteo 7日間数値予報 ＋ 気象状況の解説生成
 # ==============================================================================
+weather_report_snapshot = {
+    "slotKey": slot_key,
+    "slotLabel": slot_label,
+    "capturedAt": now.strftime("%Y-%m-%d %H:%M"),
+    "analysisText": "",
+    "dailyForecast": [],
+    "jmaWeekly": []
+}
+
 try:
-    om_url = "https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_direction_10m,wind_speed_10m,pressure_msl&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=1"
+    om_url = "https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7"
     om = json.loads(fetch_text(om_url))
     h = om.get("hourly", {})
+    daily = om.get("daily", {})
     times = h.get("time", [])
     cur_key = now.strftime("%Y-%m-%dT%H:00")
     if cur_key in times:
@@ -265,11 +385,39 @@ try:
         if rn is not None:
             data["rain"] = f"{rn:.1f}mm"
         data["wind"] = wind_text(wd, ws)
+
+        weather_report_snapshot["analysisText"] = build_meteorological_report(h, idx, daily)
+
+    # 先7日間の変化予測テーブル用データを構築
+    d_times = daily.get("time", [])
+    prev_noon_p = None
+    for d_idx, d_str in enumerate(d_times):
+        yy, mm, dd = map(int, d_str.split("-"))
+        dt_obj = datetime(yy, mm, dd, tzinfo=JST)
+        w_idx = (dt_obj.weekday() + 1) % 7
+        day_lbl = f"{mm}/{dd}({DAYS_JP[w_idx]})"
+
+        noon_key = f"{d_str}T12:00"
+        noon_p = round(h["pressure_msl"][times.index(noon_key)]) if noon_key in times else None
+        p_diff = (noon_p - prev_noon_p) if (noon_p is not None and prev_noon_p is not None) else None
+        if noon_p is not None:
+            prev_noon_p = noon_p
+
+        weather_report_snapshot["dailyForecast"].append({
+            "dateLabel": day_lbl,
+            "weatherLabel": weather_label_full(daily["weather_code"][d_idx]),
+            "tempMax": f"{daily['temperature_2m_max'][d_idx]:.1f}",
+            "tempMin": f"{daily['temperature_2m_min'][d_idx]:.1f}",
+            "popMax": f"{daily['precipitation_probability_max'][d_idx]}%",
+            "windText": f"{wind_dir_name(daily['wind_direction_10m_dominant'][d_idx])} {daily['wind_speed_10m_max'][d_idx]:.1f}m/s",
+            "noonPress": noon_p,
+            "pressDiff": p_diff
+        })
 except Exception as e:
     print("open-meteo error:", e)
 
 # ==============================================================================
-# 6. 気象状況（気象庁 JMA）
+# 6. 気象状況ステータス ＆ 気象庁 週間天気予報（11:00 / 17:00発表）
 # ==============================================================================
 try:
     red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "大気の状態が不安定", "大気が非常に不安定", "雷雲", "雷を伴", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
@@ -292,10 +440,36 @@ try:
     else:
         data["weatherStatus"] = "平常"
 except Exception as e:
-    print("jma error:", e)
+    print("jma overview error:", e)
+
+try:
+    jma_fc = json.loads(fetch_text("https://www.jma.go.jp/bosai/forecast/data/forecast/270000.json"))
+    if isinstance(jma_fc, list) and len(jma_fc) >= 2:
+        weekly_block = jma_fc[1]
+        pub_time = weekly_block.get("reportDatetime", "")[:16].replace("T", " ")
+        ts_w = weekly_block["timeSeries"][0]
+        ts_t = weekly_block["timeSeries"][1]
+        t_defs = ts_w.get("timeDefines", [])
+        area_w = ts_w["areas"][0]
+        area_t = ts_t["areas"][0]
+
+        jma_lines = [f"発表日時: {pub_time}（気象庁 大阪管区気象台 週間天気予報）"]
+        for i, td in enumerate(t_defs):
+            dt_d = datetime.fromisoformat(td)
+            w_idx = (dt_d.weekday() + 1) % 7
+            md = f"{dt_d.month}/{dt_d.day}({DAYS_JP[w_idx]})"
+            pop_v = area_w.get("pops", [])[i] if i < len(area_w.get("pops", [])) and area_w["pops"][i] != "" else "--"
+            rel_v = area_w.get("reliabilities", [])[i] if i < len(area_w.get("reliabilities", [])) and area_w["reliabilities"][i] != "" else ""
+            min_v = area_t.get("tempsMin", [])[i] if i < len(area_t.get("tempsMin", [])) and area_t["tempsMin"][i] != "" else "--"
+            max_v = area_t.get("tempsMax", [])[i] if i < len(area_t.get("tempsMax", [])) and area_t["tempsMax"][i] != "" else "--"
+            rel_str = f"［信頼度:{rel_v}］" if rel_v else ""
+            jma_lines.append(f"・{md}：降水確率 {pop_v}% ／ 最低 {min_v}℃・最高 {max_v}℃ {rel_str}".strip())
+        weather_report_snapshot["jmaWeekly"] = jma_lines
+except Exception as e:
+    print("jma weekly error:", e)
 
 # ==============================================================================
-# 7. 最新 data.json ＆ history.json 保存
+# 7. 最新 data.json ＆ history.json 保存（3区分気象レポート含む）
 # ==============================================================================
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
@@ -316,6 +490,7 @@ if date_key not in history:
 
 history[date_key][hour_key] = {
     "updatedAt": data["updatedAt"],
+    "weatherSlot": slot_key,
     "tide": data["tide"],
     "moon": data["moon"],
     "pressure": data["pressure"],
@@ -337,7 +512,12 @@ history[date_key][hour_key] = {
     "hirakataUpdatedAt": data["hirakataUpdatedAt"]
 }
 
+# 1日3区分（00-10 / 11-16 / 17-23）の気象詳細レポートを保存
+if "weatherReports" not in history[date_key]:
+    history[date_key]["weatherReports"] = {}
+history[date_key]["weatherReports"][slot_key] = weather_report_snapshot
+
 with open(history_path, "w", encoding="utf-8") as f:
     json.dump(history, f, ensure_ascii=False, indent=2)
 
-print("Saved:", data)
+print("Saved:", data["updatedAt"], "slot:", slot_key)
