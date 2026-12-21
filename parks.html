@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>淀川河川公園 地区別開園時間・駐車場・Googleマップ一覧</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: #f3f4f6;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    }
+    .sheet-wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #9ca3af;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    .banner-header {
+      background-color: #0b2545;
+      color: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .banner-header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .btn-back {
+      background: #ffffff;
+      color: #0b2545;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .filter-bar {
+      background: #e5e7eb;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      border-bottom: 1px solid #9ca3af;
+    }
+    .filter-bar label {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-bar select {
+      padding: 4px 8px;
+      border: 1px solid #6b7280;
+      border-radius: 4px;
+      background: #ffffff;
+      font-size: 13px;
+    }
+    .hint-right {
+      margin-left: auto;
+      font-size: 12px;
+      color: #374151;
+    }
+    .table-scroll {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    th {
+      background-color: #1f4e78;
+      color: #ffffff;
+      font-weight: 700;
+      padding: 8px 8px;
+      border: 1px solid #9ca3af;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    td {
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      text-align: center;
+    }
+    tr:nth-child(even) td {
+      background-color: #f9fafb;
+    }
+    tr:hover td {
+      background-color: #eff6ff;
+    }
+    td.area-col, td.note-col {
+      text-align: left;
+    }
+    td.district-col {
+      text-align: left;
+      font-weight: 700;
+    }
+    td.district-col a {
+      color: #1d4ed8;
+      text-decoration: underline;
+    }
+    td.district-col a:hover {
+      color: #1e3a8a;
+    }
+    .side-right { color: #0284c7; font-weight: 700; }
+    .side-left { color: #16a34a; font-weight: 700; }
+    .park-yes { color: #1d4ed8; font-weight: 700; }
+    .park-no { color: #6b7280; }
+    .bg-early { background-color: #dcfce7 !important; color: #14532d; font-weight: 700; }
+    .bg-closed-wk { background-color: #f3e8ff !important; color: #6b21a8; font-weight: 700; }
+    .bg-winter-off { background-color: #fee2e2 !important; color: #991b1b; font-weight: 700; }
+    .footer-notes {
+      padding: 12px 16px;
+      font-size: 12px;
+      line-height: 1.7;
+      color: #1f2937;
+      background: #f9fafb;
+      border-top: 1px solid #9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet-wrap">
+    <div class="banner-header">
+      <h1>淀川河川公園 地区別開園時間・駐車場・Googleマップ一覧（冬季 12〜2月通常時間）</h1>
+      <a href="./index.html" class="btn-back">← モニターへ戻る</a>
+    </div>
+
+    <div class="filter-bar">
+      <span><strong>表示中:</strong> <span id="count-label">42</span>件</span>
+      <label>右岸 / 左岸:
+        <select id="filter-side">
+          <option value="ALL">すべて</option>
+          <option value="右岸">右岸</option>
+          <option value="左岸">左岸</option>
+        </select>
+      </label>
+      <label>駐車場あり:
+        <select id="filter-park">
+          <option value="ALL">すべて</option>
+          <option value="あり">あり</option>
+          <option value="なし">なし</option>
+        </select>
+      </label>
+      <label>開園時間:
+        <select id="filter-open">
+          <option value="ALL">すべて</option>
+          <option value="07:00">07:00〜（早朝開園）</option>
+          <option value="09:00">09:00〜</option>
+          <option value="休園">休園・閉鎖あり</option>
+        </select>
+      </label>
+      <span class="hint-right">※地区名クリックでGoogleマップ起動</span>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>区分</th>
+            <th>エリア（上流→下流）</th>
+            <th>左岸/右岸</th>
+            <th>地区名（マップリンク）</th>
+            <th>園内駐車場</th>
+            <th>平日 開園時間</th>
+            <th>土日祝 開園時間</th>
+            <th>平日開園</th>
+            <th>休日開園</th>
+            <th>備考・注意事項</th>
+          </tr>
+        </thead>
+        <tbody id="parks-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="footer-notes">
+      <strong>【凡例・補足事項（12〜2月の通常時間）】</strong><br>
+      ・緑色（07:00〜17:00）：早朝7時開園（大塚・枚方下流・太間は全日7時〜／仁和寺野草・佐太西・大日は土日祝のみ7時〜）<br>
+      ・注意事項：枚方上流駐車場は土日祝のみ（9:00〜17:00）。背割堤・御幸橋野草は12/29〜1/3休園。毛馬・城北河畔は駐車場なし（毛馬の車利用は赤川へ）。<br>
+      ・季節変動：5/17〜8/16は原則19:00まで開園。春〜秋の一部地区の早朝開園や臨時変更は公式情報をご確認ください。
+    </div>
+  </div>
+
+  <script>
+    const PARK_DATA = [
+      { no: 1, part: "上流 (1/2)", area: "三川合流・島本〜枚方", side: "右岸", name: "大山崎", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 大山崎地区" },
+      { no: 2, part: "上流 (1/2)", area: "三川合流・島本〜枚方", side: "右岸", name: "島本", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 島本地区" },
+      { no: 3, part: "上流 (1/2)", area: "三川合流・島本〜枚方", side: "右岸", name: "大塚", park: "あり", wkRange: "07:00〜17:00", weRange: "07:00〜17:00", wkOpen: "07:00", weOpen: "07:00", note: "平日・休日とも早朝7時開園", q: "淀川河川公園 大塚地区" },
+      { no: 4, part: "上流 (1/2)", area: "三川合流・島本〜枚方", side: "左岸", name: "御幸橋野草", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "12/29〜1/3休園", q: "淀川河川公園 御幸橋野草地区" },
+      { no: 5, part: "上流 (1/2)", area: "三川合流・島本〜枚方", side: "左岸", name: "背割堤", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "12/29〜1/3休園", q: "淀川河川公園 背割堤地区" },
+      { no: 6, part: "上流 (1/2)", area: "三川合流・島本〜枚方", side: "左岸", name: "枚方 上流駐車場", park: "あり", wkRange: "閉鎖（利用不可）", weRange: "09:00〜17:00", wkOpen: "閉鎖", weOpen: "09:00", note: "土日祝のみ9:00〜17:00。平日は下流へ", q: "淀川河川公園 枚方地区 上流駐車場" },
+      { no: 7, part: "上流 (1/2)", area: "三川合流・島本〜枚方", side: "左岸", name: "枚方 下流", park: "あり", wkRange: "07:00〜17:00", weRange: "07:00〜17:00", wkOpen: "07:00", weOpen: "07:00", note: "平日・休日とも早朝7時開園", q: "淀川河川公園 枚方地区 下流駐車場" },
+      { no: 8, part: "上流 (1/2)", area: "三川合流・島本〜枚方", side: "左岸", name: "三矢", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 三矢地区" },
+      { no: 9, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "右岸", name: "三島江野草", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 三島江野草地区" },
+      { no: 10, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "右岸", name: "三島江", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 三島江地区" },
+      { no: 11, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "右岸", name: "鳥飼上", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 鳥飼上地区" },
+      { no: 12, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "左岸", name: "伊加賀野草", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 伊加賀野草地区" },
+      { no: 13, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "左岸", name: "出口河畔", park: "なし", wkRange: "記載なし", weRange: "記載なし", wkOpen: "記載なし", weOpen: "記載なし", note: "地区別表に単独記載なし・園内駐車場なし", q: "淀川河川公園 出口河畔地区" },
+      { no: 14, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "左岸", name: "出口", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 出口地区" },
+      { no: 15, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "左岸", name: "出口野草", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 出口野草地区" },
+      { no: 16, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "左岸", name: "木屋元", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 木屋元地区" },
+      { no: 17, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "左岸", name: "太間", park: "あり", wkRange: "07:00〜17:00", weRange: "07:00〜17:00", wkOpen: "07:00", weOpen: "07:00", note: "平日・休日とも早朝7時開園", q: "淀川河川公園 太間地区" },
+      { no: 18, part: "上流 (1/2)", area: "高槻〜枚方・寝屋川", side: "左岸", name: "点野野草", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 点野野草地区" },
+      { no: 19, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "右岸", name: "鳥飼下", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 鳥飼下地区" },
+      { no: 20, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "右岸", name: "鳥飼野草", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 鳥飼野草地区" },
+      { no: 21, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "右岸", name: "鳥飼西", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 鳥飼西地区" },
+      { no: 22, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "右岸", name: "一津屋河畔", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 一津屋河畔地区" },
+      { no: 23, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "右岸", name: "一津屋野草", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 一津屋野草地区" },
+      { no: 24, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "左岸", name: "仁和寺野草", park: "あり", wkRange: "09:00〜17:00", weRange: "07:00〜17:00", wkOpen: "09:00", weOpen: "07:00", note: "土日祝のみ早朝7時開園", q: "淀川河川公園 仁和寺野草地区" },
+      { no: 25, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "左岸", name: "佐太西", park: "あり", wkRange: "09:00〜17:00", weRange: "07:00〜17:00", wkOpen: "09:00", weOpen: "07:00", note: "土日祝のみ早朝7時開園", q: "淀川河川公園 佐太西地区" },
+      { no: 26, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "左岸", name: "大日", park: "あり", wkRange: "09:00〜17:00", weRange: "07:00〜17:00", wkOpen: "09:00", weOpen: "07:00", note: "土日祝のみ早朝7時開園", q: "淀川河川公園 大日地区" },
+      { no: 27, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "左岸", name: "庭窪河畔", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 庭窪河畔地区" },
+      { no: 28, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "左岸", name: "八雲", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 八雲地区" },
+      { no: 29, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "左岸", name: "八雲野草", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 八雲野草地区" },
+      { no: 30, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "左岸", name: "守口", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 守口地区" },
+      { no: 31, part: "下流 (2/2)", area: "摂津〜寝屋川・守口", side: "左岸", name: "外島", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 外島地区" },
+      { no: 32, part: "下流 (2/2)", area: "大阪市内", side: "右岸", name: "豊里", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 豊里地区" },
+      { no: 33, part: "下流 (2/2)", area: "大阪市内", side: "右岸", name: "西中島", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 西中島地区" },
+      { no: 34, part: "下流 (2/2)", area: "大阪市内", side: "右岸", name: "十三野草", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 十三野草地区" },
+      { no: 35, part: "下流 (2/2)", area: "大阪市内", side: "左岸", name: "太子橋", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 太子橋地区" },
+      { no: 36, part: "下流 (2/2)", area: "大阪市内", side: "左岸", name: "城北河畔", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "園内駐車場なし", q: "淀川河川公園 城北河畔地区" },
+      { no: 37, part: "下流 (2/2)", area: "大阪市内", side: "左岸", name: "赤川", park: "あり", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "毛馬利用者の車はこちらへ", q: "淀川河川公園 赤川地区" },
+      { no: 38, part: "下流 (2/2)", area: "大阪市内", side: "左岸", name: "毛馬", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "園内駐車場なし（車利用は赤川へ）", q: "淀川河川公園 毛馬地区" },
+      { no: 39, part: "下流 (2/2)", area: "大阪市内", side: "左岸", name: "長柄河畔", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 長柄河畔地区" },
+      { no: 40, part: "下流 (2/2)", area: "大阪市内", side: "左岸", name: "長柄", park: "なし", wkRange: "09:00〜17:00", weRange: "09:00〜17:00", wkOpen: "09:00", weOpen: "09:00", note: "", q: "淀川河川公園 長柄地区" },
+      { no: 41, part: "下流 (2/2)", area: "大阪市内", side: "左岸", name: "大淀野草", park: "なし", wkRange: "休園", weRange: "休園", wkOpen: "休園", weOpen: "休園", note: "冬季休園", q: "淀川河川公園 大淀野草地区" },
+      { no: 42, part: "下流 (2/2)", area: "大阪市内", side: "左岸", name: "海老江", park: "なし", wkRange: "休園", weRange: "休園", wkOpen: "休園", weOpen: "休園", note: "冬季休園", q: "淀川河川公園 海老江地区" }
+    ];
+
+    function cellClass(val) {
+      if (val.includes("07:00")) return "bg-early";
+      if (val.includes("閉鎖")) return "bg-closed-wk";
+      if (val.includes("休園")) return "bg-winter-off";
+      return "";
+    }
+
+    function renderTable() {
+      const sideF = document.getElementById("filter-side").value;
+      const parkF = document.getElementById("filter-park").value;
+      const openF = document.getElementById("filter-open").value;
+
+      const filtered = PARK_DATA.filter(p => {
+        if (sideF !== "ALL" && p.side !== sideF) return false;
+        if (parkF !== "ALL" && p.park !== parkF) return false;
+        if (openF === "07:00" && !(p.wkOpen === "07:00" || p.weOpen === "07:00")) return false;
+        if (openF === "09:00" && !(p.wkOpen === "09:00" && p.weOpen === "09:00")) return false;
+        if (openF === "休園" && !(p.wkOpen === "休園" || p.wkOpen === "閉鎖")) return false;
+        return true;
+      });
+
+      document.getElementById("count-label").textContent = filtered.length;
+      const tbody = document.getElementById("parks-tbody");
+      tbody.innerHTML = filtered.map(p => {
+        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}`;
+        return `<tr>
+          <td>${p.no}</td>
+          <td>${p.part}</td>
+          <td class="area-col">${p.area}</td>
+          <td class="${p.side === '右岸' ? 'side-right' : 'side-left'}">${p.side}</td>
+          <td class="district-col"><a href="${mapUrl}" target="_blank" rel="noopener noreferrer">${p.name}</a></td>
+          <td class="${p.park === 'あり' ? 'park-yes' : 'park-no'}">${p.park}</td>
+          <td class="${cellClass(p.wkRange)}">${p.wkRange}</td>
+          <td class="${cellClass(p.weRange)}">${p.weRange}</td>
+          <td class="${cellClass(p.wkOpen)}">${p.wkOpen}</td>
+          <td class="${cellClass(p.weOpen)}">${p.weOpen}</td>
+          <td class="note-col">${p.note}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    document.getElementById("filter-side").addEventListener("change", renderTable);
+    document.getElementById("filter-park").addEventListener("change", renderTable);
+    document.getElementById("filter-open").addEventListener("change", renderTable);
+    renderTable();
+  </script>
+</body>
+</html>
