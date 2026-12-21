@@ -165,51 +165,23 @@ for dt in check_times:
 
 # ==============================================================================
 # 2. 国交省 淀川河川事務所 枚方水位 (https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html)
+#    ※ 表は古い時刻→新しい時刻の順で並んでいるため、全ペアを抽出して「最後の最新値」を採用
 # ==============================================================================
 suii_url = "https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html"
 try:
     suii_html = fetch_text(suii_url)
     no_script = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", suii_html, flags=re.I | re.S)
     body_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", no_script)).strip()
-    print("[SUII BODY]", body_text[:500])
 
-    sub = body_text[body_text.find("枚方"):] if "枚方" in body_text else body_text
-    wl_found = None
+    sub = body_text[body_text.find("時間毎"):] if "時間毎" in body_text else body_text
+    # 「HH:MM -3.65」の全出現を抽出し、最後の有効値（最新時刻）を取得
+    pairs = re.findall(r"(\d{1,2}:\d{2})\s+([+-]?\d+\.\d{2})", sub)
+    valid_pairs = [(t_str, float(w_str)) for t_str, w_str in pairs if -10.0 <= float(w_str) <= 20.0]
 
-    m_time_wl = re.search(r"\d{1,2}:\d{2}\s*([+-]?\d+\.\d{2})", sub)
-    if m_time_wl:
-        v = float(m_time_wl.group(1))
-        if -10.0 <= v <= 20.0:
-            wl_found = v
-
-    if wl_found is None:
-        for m_num in re.finditer(r"([+-]?\d+\.\d{2})", sub):
-            v = float(m_num.group(1))
-            if -10.0 <= v <= 20.0:
-                wl_found = v
-                break
-
-    if wl_found is None:
-        data_refs = re.findall(r'["\']([^"\']+\.(?:json|xml|csv|js|php)[^"\']*)["\']', suii_html, re.I)
-        print("[SUII REFS]", data_refs[:20])
-        for ref in data_refs:
-            if any(k in ref.lower() for k in ["suii", "21", "data", "obs", "telem", "water", "level"]):
-                ref_url = ref if ref.startswith("http") else ("https://www.kkr.mlit.go.jp" + ref if ref.startswith("/") else "https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/" + ref)
-                try:
-                    ref_txt = fetch_text(ref_url, referer=suii_url)
-                    print("[SUII REF BODY]", ref_url, ref_txt[:300])
-                    m_ref = re.search(r"(?:21|枚方)[^0-9\-+]{0,40}([+-]?\d+\.\d{2})", ref_txt) or re.search(r"([+-]?\d+\.\d{2})", ref_txt)
-                    if m_ref:
-                        v = float(m_ref.group(1))
-                        if -10.0 <= v <= 20.0:
-                            wl_found = v
-                            break
-                except Exception:
-                    continue
-
-    if wl_found is not None:
-        data["hirakataLevel"] = f"{wl_found:.2f}"
-        print(f"[SUII OK] hirakataLevel={data['hirakataLevel']}")
+    if valid_pairs:
+        latest_t, latest_wl = valid_pairs[-1]
+        data["hirakataLevel"] = f"{latest_wl:.2f}"
+        print(f"[SUII OK] latest={latest_t} hirakataLevel={data['hirakataLevel']} (total {len(valid_pairs)} rows)")
 except Exception as e:
     print("[SUII ERR]", e)
 
