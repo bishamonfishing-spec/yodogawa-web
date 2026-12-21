@@ -1,394 +1,106 @@
-* {
-  box-sizing: border-box;
+/* ===== 画像デザイン再現用追加スタイル ===== */
+.w-title-yellow {
   margin: 0;
-  padding: 0;
-}
-
-body {
-  background: #121212;
-  color: #ffffff;
-  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-  padding: max(8px, env(safe-area-inset-top)) 8px max(24px, env(safe-area-inset-bottom));
-  line-height: 1.35;
-}
-
-.widget-panel {
-  max-width: 480px;
-  margin: 0 auto;
-  background: #232220;
-  border-radius: 16px;
-  padding: 12px 12px 16px;
-  border: 1px solid #383633;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* 最上部 */
-.w-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.w-title {
-  font-size: 32px;
-  font-weight: bold;
-  line-height: 1.1;
+  font-size: 28px;
+  font-weight: 800;
+  color: #facc15;
   letter-spacing: 0.04em;
 }
 
-.w-header-right {
-  text-align: right;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
-.w-clock {
-  font-size: 13px;
-  font-weight: bold;
-  color: #ffffff;
-}
-
-.w-updated {
-  background: transparent;
+.w-top-divider {
   border: none;
-  color: #66ffcc;
-  font-size: 13px;
-  font-weight: bold;
-  cursor: pointer;
-  padding: 1px 2px;
+  border-top: 3px solid #ffffff;
+  margin: 8px 0 14px 0;
 }
 
-.w-updated:active {
-  opacity: 0.6;
-}
-
-/* 放流量 */
-.w-flow-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.w-flow-label {
-  font-size: 11px;
-  color: #cccccc;
-}
-
-.w-flow-val {
-  font-size: 20px;
-  font-weight: bold;
-  color: #ffffff;
-}
-
-.w-unit {
-  font-size: 14px;
-  font-weight: bold;
-}
-
-/* 潮・月・気圧 ＋ 履歴ボタン */
-.w-astro-row {
+.w-dam-boxes {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-.w-astro-texts {
+.w-dam-box {
+  border: 3px solid #ffffff;
+  border-radius: 0;
+  padding: 10px 14px 12px 14px;
+  margin: 0;
+  background: transparent;
+  color: #ffffff;
+}
+
+.w-dam-box.left-box {
+  flex: 0.85;
+  text-align: center;
+}
+
+.w-dam-box.right-box {
+  flex: 1.15;
+  text-align: left;
+}
+
+.w-dam-box legend {
+  padding: 0 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: center;
+  margin: 0 auto;
+}
+
+.w-dam-line {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.75;
+  white-space: nowrap;
+}
+
+.w-astro-block {
+  margin-bottom: 12px;
+  line-height: 1.65;
+}
+
+.w-hira-bottom-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 11.5px;
-  font-weight: bold;
-}
-
-.w-tide {
-  color: #5ce1e6;
-}
-
-.w-moon {
-  color: #e6e6e6;
-}
-
-.w-pressure {
-  color: #ffe066;
+  align-items: center;
+  gap: 18px;
+  margin-top: 10px;
 }
 
 .w-btn-history {
-  background: rgba(92, 225, 230, 0.16);
-  color: #5ce1e6;
-  border: 1px solid rgba(92, 225, 230, 0.45);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: 12px;
-  font-weight: bold;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.w-btn-history:active {
-  opacity: 0.7;
-}
-
-/* 中段左右2分割 */
-.w-mid-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.05fr;
-  gap: 8px;
-  align-items: stretch;
-  margin-top: 2px;
-}
-
-.w-hirakata-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding-left: 2px;
-}
-
-.w-hira-line {
-  font-size: 13px;
-  font-weight: bold;
-  color: #ffffff;
-}
-
-.w-arrow {
-  color: #66ffcc;
-  font-weight: bold;
-}
-
-.w-hira-sub {
-  font-size: 11px;
-  color: #aaaaaa;
-  margin-top: 2px;
-}
-
-.w-right-boxes {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.w-box {
-  border: 1px solid #66635e;
-  border-radius: 6px;
-  padding: 5px 6px;
-  background: rgba(0, 0, 0, 0.22);
-  text-align: center;
-}
-
-.w-box.clickable {
-  cursor: pointer;
-}
-
-.w-box.clickable:active {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.w-box-title {
-  font-size: 11px;
-  color: #eeeeee;
-  font-weight: bold;
-}
-
-/* 浚渫船トラック */
-.w-ship-track {
-  position: relative;
-  height: 22px;
-  margin: 4px 8px 2px;
-  display: flex;
-  align-items: center;
-}
-
-.w-ship-bar {
-  width: 100%;
-  height: 4px;
-  background: #888888;
-  border-radius: 2px;
-}
-
-.w-ship-icon {
-  position: absolute;
-  top: 45%;
-  transform: translate(-50%, -50%);
-  font-size: 16px;
-  transition: left 0.4s ease;
-}
-
-.w-ship-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 8.5px;
-  color: #cccccc;
-  line-height: 1.15;
-}
-
-.w-box-status {
-  font-size: 12px;
-  font-weight: bold;
-  margin-top: 4px;
-}
-
-.w-box-hint {
-  font-size: 9.5px;
-  color: #aaaaaa;
-  margin-top: 2px;
-}
-
-/* 気象詳細開閉パネル */
-.w-detail-panel {
-  background: #191817;
-  border: 1px solid #444;
+  display: inline-block;
+  padding: 8px 18px;
   border-radius: 8px;
-  padding: 10px;
-}
-
-.w-detail-title {
-  font-size: 11.5px;
-  color: #66ffcc;
-  font-weight: bold;
-  margin-bottom: 3px;
-}
-
-.w-detail-text {
-  font-size: 12px;
-  color: #e0e0e0;
-  white-space: pre-line;
-}
-
-.w-detail-text.small {
-  font-size: 11px;
-  color: #aaaaaa;
-  margin-top: 4px;
-}
-
-.w-jma-raw {
-  margin-top: 8px;
-  border-top: 1px solid #333;
-  padding-top: 6px;
-}
-
-.w-jma-raw summary {
-  font-size: 11px;
-  color: #5ce1e6;
-  cursor: pointer;
-}
-
-/* 時間別天気テーブル */
-.w-table-section {
-  margin-top: 2px;
-}
-
-.w-table-wrap {
-  max-height: 230px;
-  overflow-y: auto;
-  border-top: 1px solid #3d3b38;
-}
-
-.w-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 11.5px;
-  white-space: nowrap;
-}
-
-.w-table th {
-  position: sticky;
-  top: 0;
-  background: #232220;
-  color: #cccccc;
-  font-weight: normal;
-  padding: 4px 2px;
-  text-align: center;
-  border-bottom: 1px solid #3d3b38;
-}
-
-.w-table td {
-  padding: 4px 2px;
-  text-align: center;
-  color: #ffffff;
-}
-
-.w-table tr.is-now {
-  background: rgba(102, 255, 204, 0.16);
-  font-weight: bold;
-}
-
-/* 過去データ履歴 */
-.w-history-section {
-  margin-top: 6px;
-  padding-top: 10px;
-  border-top: 1px solid #3d3b38;
-}
-
-.w-history-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.w-history-title {
+  border: 1px solid #2dd4bf;
+  background: rgba(20, 184, 166, 0.16);
+  color: #2dd4bf;
   font-size: 14px;
-  font-weight: bold;
-  color: #ffffff;
-}
-
-.w-btn-csv {
-  background: #333333;
-  color: #ffffff;
-  border: 1px solid #555555;
-  border-radius: 6px;
-  padding: 4px 10px;
-  font-size: 12px;
-  font-weight: bold;
+  font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.w-btn-csv:active {
-  opacity: 0.7;
+.w-btn-history:hover {
+  background: rgba(20, 184, 166, 0.3);
 }
 
-.w-history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.history-day {
-  background: #1b1a19;
-  border: 1px solid #383633;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.history-day summary {
-  padding: 7px 10px;
-  font-size: 12.5px;
-  font-weight: bold;
-  color: #66ffcc;
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.history-day summary::-webkit-details-marker {
-  display: none;
-}
-
-.history-day summary::before {
-  content: "▶ ";
-  color: #66ffcc;
-  margin-right: 4px;
-}
-
-.history-day[open] summary::before {
-  content: "▼ ";
+@media (max-width: 600px) {
+  .w-title-yellow {
+    font-size: 20px;
+  }
+  .w-dam-boxes {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .w-dam-box.left-box,
+  .w-dam-box.right-box {
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+  }
+  .w-dam-line {
+    font-size: 13px;
+    white-space: normal;
+  }
 }
