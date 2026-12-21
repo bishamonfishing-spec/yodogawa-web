@@ -131,95 +131,77 @@ base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
 referer_wq = "https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obsCd=00003"
 
 # ==============================================================================
-# 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー (ofcCd=22068, itmkndCd=006, obsCd=00003)
+# 1. 国交省 river.go.jp のページ構造＆JSバンドル解析 + テレメトリー直取り
 # ==============================================================================
-# まず river.go.jp のマスタファイルから 22068 の全観測所一覧とパス定義を探す
-wq_codes = ["2206800600003"]
-master_urls = [
-    "https://www.river.go.jp/kawabou/file/files/master/obs/22068.json",
-    "https://www.river.go.jp/kawabou/file/files/master/obs/ofc/22068.json",
-    "https://www.river.go.jp/kawabou/file/files/master/tm/22068.json",
-    "https://www.river.go.jp/kawabou/file/files/master/obs/itmknd/006/22068.json",
-    "https://www.river.go.jp/kawabou/file/files/master/obs/wq/22068.json",
-]
-for m_url in master_urls:
+for page_url in [
+    referer_wq,
+    "https://www.river.go.jp/kawabou/pcfull/tm?ofcCd=22068&itmkndCd=006&obsCd=00003",
+    "https://www.river.go.jp/kawabou/pc/index.html",
+]:
     try:
-        m_txt = fetch_text(m_url, referer=referer_wq)
-        print("[MASTER FOUND]", m_url, m_txt[:300])
-        m_obj = json.loads(m_txt)
-        for d in walk_items(m_obj):
-            if "枚方" in json.dumps(d, ensure_ascii=False):
-                print("[HIRAKATA MASTER]", json.dumps(d, ensure_ascii=False))
-                for v in d.values():
-                    if isinstance(v, str) and v.isdigit() and len(v) >= 10 and v not in wq_codes:
-                        wq_codes.insert(0, v)
-    except Exception:
-        continue
+        html_raw = fetch_text(page_url)
+        print(f"[PAGE OK] {page_url} len={len(html_raw)}")
+        scripts = re.findall(r'src=["\']?([^"\'\s>]+\.js[^"\'\s>]*)', html_raw, re.I)
+        print("[SCRIPTS]", scripts)
+        for sp in scripts:
+            if sp.startswith("http"):
+                s_url = sp
+            elif sp.startswith("/"):
+                s_url = "https://www.river.go.jp" + sp
+            else:
+                base_dir = page_url.split("?")[0].rsplit("/", 1)[0]
+                s_url = f"{base_dir}/{sp}"
+            try:
+                js_body = fetch_text(s_url, referer=page_url)
+                hits = re.findall(r'(?:tmlist|file/files)/[a-zA-Z0-9_/\-\$\{\}\+\'\"\.]+', js_body)
+                if hits:
+                    uniq = sorted(list(set(hits)))
+                    print(f"[JS HITS in {sp}]", uniq[:30])
+            except Exception as e:
+                print(f"[JS ERR {sp}]", e)
+        if scripts:
+            break
+    except Exception as e:
+        print(f"[PAGE ERR {page_url}]", e)
 
-# 続いて river.go.jp/kawabou/pc/tm の HTML/JS から API パス構造を抽出
-try:
-    tm_html = fetch_text(referer_wq)
-    js_paths = re.findall(r'src="([^"]+\.js[^"]*)"', tm_html)
-    print("[TM HTML JS]", js_paths[:5])
-    for jp in js_paths[:4]:
-        js_url = jp if jp.startswith("http") else "https://www.river.go.jp" + (jp if jp.startswith("/") else "/kawabou/pc/" + jp)
-        try:
-            js_txt = fetch_text(js_url, referer=referer_wq)
-            tmlist_hits = re.findall(r'tmlist/[a-zA-Z0-9_/\-\$\{\}\+]+', js_txt)
-            if tmlist_hits:
-                print("[JS TMLIST PATHS]", list(set(tmlist_hits))[:15])
-        except Exception:
-            continue
-except Exception as e:
-    print("[TM HTML ERR]", e)
+# 天ケ瀬ダム(2206700700001.json)が成功している tmlist 配下の全サブディレクトリ候補を探索
+# ※ itmkndCd=006 (水質) のフォルダ名は wq / wqual / qual / waterqual / wqinfo 等
+wq_folders = [
+    "wq", "wqual", "qual", "waterqual", "waterQual", "wqList", "tmlist_wq",
+    "obs/wq", "obs/wqual", "data/wq", "data/wqual"
+]
+wq_codes = ["2206800600003", "2206800003", "00003"]
+check_times = [now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=h) for h in range(4)]
+check_times += [base - timedelta(minutes=m * 10) for m in range(6)]
 
-# 水質テレメトリーの実データ探索（あらゆるフォルダ名・時刻形式を試行）
 wq_found = False
-folders = ["wq", "wqual", "waterQuality", "waterquality", "suishitsu", "006"]
-check_times = []
-cur_hour = now.replace(minute=0, second=0, microsecond=0)
-for h_back in range(6):
-    check_times.append(cur_hour - timedelta(hours=h_back))
-for m_back in range(18):
-    dt = base - timedelta(minutes=m_back * 10)
-    if dt not in check_times:
-        check_times.append(dt)
-
-for code in wq_codes:
-    for dt in check_times:
-        ymd = dt.strftime("%Y%m%d")
-        hm = dt.strftime("%H%M")
-        for fld in folders:
-            for url in [
-                f"https://www.river.go.jp/kawabou/file/files/tmlist/{fld}/{ymd}/{hm}/{code}.json",
-                f"https://www.river.go.jp/kawabou/file/files/tmlist/{fld}/{code}.json",
-            ]:
-                try:
-                    txt = fetch_text(url, referer=referer_wq)
-                    obj = json.loads(txt)
-                    print(f"[WQ HIT!] {url} ->", json.dumps(obj, ensure_ascii=False)[:500])
-
-                    # 数値抽出
-                    for d in walk_items(obj):
-                        for k, v in d.items():
-                            kl = k.lower()
-                            fv = parse_float(v)
-                            if fv is None:
-                                continue
-                            if any(x in kl for x in ["temp", "suion", "wtr"]):
-                                data["hirakataWaterTemp"] = f"{fv:.1f}°C"
-                            elif any(x in kl for x in ["turb", "dakudo"]):
-                                data["hirakataTurbidity"] = f"{fv:.1f}度"
-                            elif kl in ("do", "doval", "youzon") or "dissolved" in kl:
-                                data["hirakataDO"] = f"{fv:.1f}mg/L"
-
-                    data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
-                    wq_found = True
-                    break
-                except Exception:
-                    continue
-            if wq_found:
+for dt in check_times:
+    ymd = dt.strftime("%Y%m%d")
+    hm = dt.strftime("%H%M")
+    for fld in wq_folders:
+        for code in wq_codes:
+            url = f"https://www.river.go.jp/kawabou/file/files/tmlist/{fld}/{ymd}/{hm}/{code}.json"
+            try:
+                txt = fetch_text(url, referer=referer_wq)
+                obj = json.loads(txt)
+                print(f"[WQ HIT!] {url} ->", json.dumps(obj, ensure_ascii=False)[:600])
+                for d in walk_items(obj):
+                    for k, v in d.items():
+                        kl = k.lower()
+                        fv = parse_float(v)
+                        if fv is None:
+                            continue
+                        if any(x in kl for x in ["temp", "suion", "wtr"]):
+                            data["hirakataWaterTemp"] = f"{fv:.1f}°C"
+                        elif any(x in kl for x in ["turb", "dakudo"]):
+                            data["hirakataTurbidity"] = f"{fv:.1f}度"
+                        elif kl in ("do", "doval", "youzon") or "dissolved" in kl:
+                            data["hirakataDO"] = f"{fv:.1f}mg/L"
+                data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
+                wq_found = True
                 break
+            except Exception:
+                continue
         if wq_found:
             break
     if wq_found:
