@@ -1,7 +1,6 @@
 // === ユーティリティ ===
 const pad2 = (n) => String(n).padStart(2, "0");
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
-const DOW_FULL = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
 let cachedHistory = {};
 
 function updateClockAndShip() {
@@ -15,7 +14,6 @@ function updateClockAndShip() {
   const mm = pad2(now.getMinutes());
   document.getElementById("clock").textContent = `${yy}年${m}月${d}日(${dow}) ${ampm}${pad2(hh)}:${mm}`;
 
-  // 浚渫船の位置（0〜6: 9:30=0, 10:30=3, 13:00=6）
   const mins = hh * 60 + now.getMinutes();
   let shipPos = 0;
   if (mins <= 9 * 60 + 30) {
@@ -321,7 +319,6 @@ async function fetchHydroData() {
   } catch (_) {}
 }
 
-// 履歴から直前の枚方水位と比べて ↑ ↓ → を表示する
 function updateLevelArrow() {
   const curVal = parseFloat(document.getElementById("hirakata-level").textContent);
   const arrowEl = document.getElementById("level-arrow");
@@ -357,119 +354,11 @@ function updateLevelArrow() {
   }
 }
 
-// === GitHub自動保存の過去データ履歴 ===
-function formatDateLabel(dateKey) {
-  const d = new Date(`${dateKey}T00:00:00`);
-  const yy = String(d.getFullYear()).slice(-2);
-  const mm = pad2(d.getMonth() + 1);
-  const dd = pad2(d.getDate());
-  return `${yy}.${mm}.${dd}(${DOW_FULL[d.getDay()]})`;
-}
-
-async function fetchHistory() {
-  const container = document.getElementById("history-container");
+async function fetchHistoryForArrow() {
   try {
     cachedHistory = JSON.parse(await fetchDirect(`./history.json?t=${Date.now()}`));
     updateLevelArrow();
-    const dates = Object.keys(cachedHistory).sort().reverse();
-    if (!dates.length) {
-      container.innerHTML = '<div class="w-hira-sub">まだ履歴データがありません（15分おきに自動蓄積されます）</div>';
-      return;
-    }
-
-    container.innerHTML = "";
-    dates.forEach((dateKey, idx) => {
-      const hoursMap = cachedHistory[dateKey] || {};
-      const hours = Object.keys(hoursMap).sort();
-      const details = document.createElement("details");
-      details.className = "history-day";
-      if (idx === 0) details.open = true;
-
-      const rowsHtml = hours.map((hKey) => {
-        const hh = parseInt(hKey.split(":")[0], 10);
-        const label = `${hh < 12 ? "AM" : "PM"}${pad2(hh)}:00`;
-        const row = hoursMap[hKey];
-        return `
-          <tr>
-            <td>${label}</td>
-            <td>${row.setagawaFlow || "--"}</td>
-            <td>${row.amagaseFlow || "--"}</td>
-            <td>${row.hirakataLevel || "--"}</td>
-            <td>${(row.hirakataWaterTemp || "--").replace(/\s+/g, "")}</td>
-            <td>${row.hirakataTurbidity || "--"}</td>
-            <td>${row.hirakataDO || "--"}</td>
-          </tr>
-        `;
-      }).join("");
-
-      details.innerHTML = `
-        <summary>
-          <span>${formatDateLabel(dateKey)}</span>
-          <span class="w-hira-sub">${hours.length}件</span>
-        </summary>
-        <div class="w-table-wrap" style="max-height:220px;">
-          <table class="w-table">
-            <thead>
-              <tr>
-                <th>時間</th>
-                <th>瀬田川</th>
-                <th>天ケ瀬</th>
-                <th>水位</th>
-                <th>水温</th>
-                <th>濁度</th>
-                <th>DO</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </div>
-      `;
-      container.appendChild(details);
-    });
-  } catch (_) {
-    container.innerHTML = '<div class="w-hira-sub">履歴を読み込めませんでした</div>';
-  }
-}
-
-// === CSV出力 ===
-function exportHistoryCsv() {
-  const dates = Object.keys(cachedHistory).sort().reverse();
-  if (!dates.length) {
-    alert("出力できる履歴データがまだありません。");
-    return;
-  }
-
-  const lines = ["日付,時刻,瀬田川洗堰全放流量,天ケ瀬ダム全放流量,枚方水位,枚方水温,枚方濁度,枚方DO,枚方更新日時"];
-  for (const dateKey of dates) {
-    const hoursMap = cachedHistory[dateKey] || {};
-    const hours = Object.keys(hoursMap).sort();
-    for (const hKey of hours) {
-      const r = hoursMap[hKey];
-      lines.push([
-        dateKey,
-        hKey,
-        r.setagawaFlow || "",
-        r.amagaseFlow || "",
-        r.hirakataLevel || "",
-        (r.hirakataWaterTemp || "").replace(/\s+/g, ""),
-        r.hirakataTurbidity || "",
-        r.hirakataDO || "",
-        r.hirakataUpdatedAt || ""
-      ].join(","));
-    }
-  }
-
-  const bom = "\uFEFF";
-  const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const now = new Date();
-  a.href = url;
-  a.download = `yodogawa_history_${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  } catch (_) {}
 }
 
 async function refreshAll() {
@@ -478,17 +367,13 @@ async function refreshAll() {
   document.getElementById("tide-text").textContent = calcTideText();
   document.getElementById("moon-text").textContent = calcMoonText();
 
-  await Promise.allSettled([fetchJmaStatus(), fetchOpenMeteo(), fetchHydroData(), fetchHistory()]);
+  await Promise.allSettled([fetchJmaStatus(), fetchOpenMeteo(), fetchHydroData(), fetchHistoryForArrow()]);
 
   const now = new Date();
   btn.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())} 更新`;
 }
 
 document.getElementById("btn-refresh").addEventListener("click", refreshAll);
-document.getElementById("btn-export-csv").addEventListener("click", exportHistoryCsv);
-document.getElementById("btn-jump-history").addEventListener("click", () => {
-  document.getElementById("history-section").scrollIntoView({ behavior: "smooth" });
-});
 document.getElementById("weather-box-toggle").addEventListener("click", () => {
   const panel = document.getElementById("weather-detail-panel");
   panel.style.display = panel.style.display === "none" ? "block" : "none";
