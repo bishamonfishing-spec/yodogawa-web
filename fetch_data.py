@@ -129,6 +129,72 @@ def get_slot_info(dt):
     else:
         return "17-23", "PM17:00〜23:59（当日17:00発表基準）"
 
+def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key):
+    """日付ごとのイレギュラー気象理由リスト（例: ['冬将軍到来']）を返す"""
+    reasons_map = {}
+    d_times = daily.get("time", [])
+    h_times = hourly.get("time", [])
+    press_list = hourly.get("pressure_msl", [])
+    prec_list = hourly.get("precipitation", [])
+    h_code_list = hourly.get("weather_code", [])
+
+    prev_noon_p = None
+    for d_idx, d_str in enumerate(d_times):
+        _, mm, dd = map(int, d_str.split("-"))
+        noon_key = f"{d_str}T12:00"
+        noon_p = round(press_list[h_times.index(noon_key)]) if noon_key in h_times else None
+        p_diff = (noon_p - prev_noon_p) if (noon_p is not None and prev_noon_p is not None) else 0
+
+        w_code = daily["weather_code"][d_idx]
+        t_max = daily["temperature_2m_max"][d_idx]
+        t_min = daily["temperature_2m_min"][d_idx]
+        w_max = daily["wind_speed_10m_max"][d_idx]
+        w_dir = wind_dir_name(daily["wind_direction_10m_dominant"][d_idx])
+        daily_rain = daily.get("precipitation_sum", [0] * len(d_times))[d_idx] or 0
+
+        max_h_rain = 0.0
+        has_thunder = False
+        for h_idx, ht in enumerate(h_times):
+            if ht.startswith(d_str):
+                r_val = prec_list[h_idx] if h_idx < len(prec_list) and prec_list[h_idx] is not None else 0
+                c_val = h_code_list[h_idx] if h_idx < len(h_code_list) and h_code_list[h_idx] is not None else 0
+                if r_val > max_h_rain:
+                    max_h_rain = r_val
+                if c_val >= 95:
+                    has_thunder = True
+
+        day_reasons = []
+        if p_diff <= -10 or (noon_p is not None and noon_p <= 996):
+            day_reasons.append("爆弾低気圧・急低下")
+
+        is_winter = mm in (12, 1, 2, 3)
+        is_snow = (71 <= w_code <= 77) or w_code in (85, 86)
+        if is_winter and (is_snow or (t_min <= -0.5 and p_diff >= 5) or (t_min <= -2.0 and t_max <= 7.0)):
+            day_reasons.append("冬将軍到来")
+
+        if max_h_rain >= 15.0 or daily_rain >= 45.0 or has_thunder:
+            day_reasons.append("ゲリラ豪雨・雷雨" if has_thunder else "豪雨警戒")
+
+        if mm in (2, 3) and w_dir in ("南", "南東", "南西") and w_max >= 8.5 and t_max >= 14.0:
+            day_reasons.append("春一番・強風")
+        elif w_max >= 10.0:
+            day_reasons.append("暴風警戒")
+
+        if day_reasons:
+            reasons_map[d_str] = day_reasons
+
+        if noon_p is not None:
+            prev_noon_p = noon_p
+
+    if jma_overview:
+        for kw, lbl in [("線状降水帯", "線状降水帯"), ("台風", "台風接近"), ("熱帯低気圧", "熱帯低気圧"), ("黄砂", "黄砂飛来"), ("フェーン現象", "フェーン現象")]:
+            if kw in jma_overview:
+                reasons_map.setdefault(today_key, [])
+                if lbl not in reasons_map[today_key]:
+                    reasons_map[today_key].insert(0, lbl)
+
+    return reasons_map
+
 def build_meteorological_report(hourly, cur_idx, daily):
     press_list = hourly.get("pressure_msl", [])
     cur_press = press_list[cur_idx]
@@ -218,6 +284,7 @@ data = {
     "moon": moon_str,
     "pressure": "----hPa",
     "weatherStatus": "平常",
+    "irregularReason": "",
     "weather": "--",
     "temp": "--",
     "pop": "--",
@@ -239,7 +306,7 @@ base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
 referer_wq = "https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obsCd=00003"
 
 # ==============================================================================
-# 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー (2206800600003.json)
+# 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー
 # ==============================================================================
 check_times = [now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=h) for h in range(5)]
 for m in range(18):
@@ -347,7 +414,34 @@ for i in range(7):
         continue
 
 # ==============================================================================
-# 5. Open-Meteo 7日間数値予報 ＋ 気象状況の解説生成
+# 5. 気象庁 概況（先読みしてイレギュラー検出と連動）
+# ==============================================================================
+overview = ""
+try:
+    red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "大気の状態が不安定", "大気が非常に不安定", "雷雲", "雷を伴", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
+    orange = ["寒波", "強い寒気", "冬型の気圧配置", "南岸低気圧", "メイストーム", "春一番", "木枯らし", "梅雨前線", "秋雨前線", "夕立", "ゲリラ豪雨", "大雨", "大雪", "突風"]
+    yellow = ["放射冷却", "寒の戻り", "低気圧が接近", "低気圧の接近", "気圧の谷", "寒冷前線", "温暖前線", "停滞前線", "前線", "熱帯低気圧", "台風一過", "猛暑日", "酷暑", "強風", "黄砂", "フェーン現象", "移動性高気圧", "積雪"]
+
+    jma_obj = json.loads(fetch_text("https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json"))
+    overview = jma_obj.get("text", "").strip()
+    r = [k for k in red if k in overview]
+    o = [k for k in orange if k in overview]
+    y = [k for k in yellow if k in overview]
+    if r:
+        data["weatherStatus"] = f"⚠ {'・'.join(r[:2])}"
+    elif o:
+        data["weatherStatus"] = f"▲ {'・'.join(o[:2])}"
+    elif y:
+        data["weatherStatus"] = f"● {'・'.join(y[:2])}"
+    elif "高気圧に覆われ" in overview:
+        data["weatherStatus"] = "高気圧（安定）"
+    else:
+        data["weatherStatus"] = "平常"
+except Exception as e:
+    print("jma overview error:", e)
+
+# ==============================================================================
+# 6. Open-Meteo 7日間数値予報 ＋ イレギュラー理由検出 ＋ 気象状況の解説
 # ==============================================================================
 weather_report_snapshot = {
     "slotKey": slot_key,
@@ -357,9 +451,10 @@ weather_report_snapshot = {
     "dailyForecast": [],
     "jmaWeekly": []
 }
+irregular_reasons_by_date = {}
 
 try:
-    om_url = "https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7"
+    om_url = "https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7"
     om = json.loads(fetch_text(om_url))
     h = om.get("hourly", {})
     daily = om.get("daily", {})
@@ -388,7 +483,14 @@ try:
 
         weather_report_snapshot["analysisText"] = build_meteorological_report(h, idx, daily)
 
-    # 先7日間の変化予測テーブル用データを構築
+    irregular_reasons_by_date = detect_irregular_reasons_by_date(h, daily, overview, data["dateKey"])
+    today_reasons = irregular_reasons_by_date.get(data["dateKey"], [])
+    if today_reasons:
+        reason_str = "・".join(today_reasons)
+        data["irregularReason"] = reason_str
+        if reason_str not in data["weatherStatus"]:
+            data["weatherStatus"] = f"⚠ {reason_str}（{data['weatherStatus']}）"
+
     d_times = daily.get("time", [])
     prev_noon_p = None
     for d_idx, d_str in enumerate(d_times):
@@ -417,31 +519,8 @@ except Exception as e:
     print("open-meteo error:", e)
 
 # ==============================================================================
-# 6. 気象状況ステータス ＆ 気象庁 週間天気予報（11:00 / 17:00発表）
+# 7. 気象庁 週間天気予報（11:00 / 17:00発表）
 # ==============================================================================
-try:
-    red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "大気の状態が不安定", "大気が非常に不安定", "雷雲", "雷を伴", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
-    orange = ["寒波", "強い寒気", "冬型の気圧配置", "南岸低気圧", "メイストーム", "春一番", "木枯らし", "梅雨前線", "秋雨前線", "夕立", "ゲリラ豪雨", "大雨", "大雪", "突風"]
-    yellow = ["放射冷却", "寒の戻り", "低気圧が接近", "低気圧の接近", "気圧の谷", "寒冷前線", "温暖前線", "停滞前線", "前線", "熱帯低気圧", "台風一過", "猛暑日", "酷暑", "強風", "黄砂", "フェーン現象", "移動性高気圧", "積雪"]
-
-    jma_obj = json.loads(fetch_text("https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json"))
-    overview = jma_obj.get("text", "").strip()
-    r = [k for k in red if k in overview]
-    o = [k for k in orange if k in overview]
-    y = [k for k in yellow if k in overview]
-    if r:
-        data["weatherStatus"] = f"⚠ {'・'.join(r[:2])}"
-    elif o:
-        data["weatherStatus"] = f"▲ {'・'.join(o[:2])}"
-    elif y:
-        data["weatherStatus"] = f"● {'・'.join(y[:2])}"
-    elif "高気圧に覆われ" in overview:
-        data["weatherStatus"] = "高気圧（安定）"
-    else:
-        data["weatherStatus"] = "平常"
-except Exception as e:
-    print("jma overview error:", e)
-
 try:
     jma_fc = json.loads(fetch_text("https://www.jma.go.jp/bosai/forecast/data/forecast/270000.json"))
     if isinstance(jma_fc, list) and len(jma_fc) >= 2:
@@ -469,7 +548,7 @@ except Exception as e:
     print("jma weekly error:", e)
 
 # ==============================================================================
-# 7. 最新 data.json ＆ history.json 保存（3区分気象レポート含む）
+# 8. 最新 data.json ＆ history.json 保存（3区分気象レポート・警告理由含む）
 # ==============================================================================
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
@@ -495,6 +574,7 @@ history[date_key][hour_key] = {
     "moon": data["moon"],
     "pressure": data["pressure"],
     "weatherStatus": data["weatherStatus"],
+    "irregularReason": data["irregularReason"],
     "weather": data["weather"],
     "temp": data["temp"],
     "pop": data["pop"],
@@ -512,12 +592,21 @@ history[date_key][hour_key] = {
     "hirakataUpdatedAt": data["hirakataUpdatedAt"]
 }
 
-# 1日3区分（00-10 / 11-16 / 17-23）の気象詳細レポートを保存
+if data["irregularReason"]:
+    history[date_key]["irregularAlertReason"] = data["irregularReason"]
+
 if "weatherReports" not in history[date_key]:
     history[date_key]["weatherReports"] = {}
 history[date_key]["weatherReports"][slot_key] = weather_report_snapshot
 
+# 先7日間の予測警告理由も最新状態で同期保存（予報変更時は自動更新）
+for fut_date, r_list in irregular_reasons_by_date.items():
+    if fut_date != date_key:
+        if fut_date not in history:
+            history[fut_date] = {}
+        history[fut_date]["irregularAlertReason"] = "・".join(r_list)
+
 with open(history_path, "w", encoding="utf-8") as f:
     json.dump(history, f, ensure_ascii=False, indent=2)
 
-print("Saved:", data["updatedAt"], "slot:", slot_key)
+print("Saved:", data["updatedAt"], "slot:", slot_key, "irregular:", data["irregularReason"])
