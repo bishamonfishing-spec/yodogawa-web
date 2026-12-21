@@ -316,36 +316,89 @@ document.addEventListener("DOMContentLoaded", () => {
 
   setInterval(updateParkCountdown, 1000);
 
-  // ===== 気圧・風・気温の実測値から自然な解説文を自動生成 =====
-  function buildDynamicWeatherAnalysis(curPress, pressDiff3h, windDeg, windSpd, tempNow, popNow) {
-    let pressTrend = "";
-    if (pressDiff3h <= -2.0) {
-      pressTrend = `直近3時間で気圧が急降下（${pressDiff3h.toFixed(1)}hPa）しており、低気圧や前線の接近に伴う活性上昇のタイミングです。`;
-    } else if (pressDiff3h <= -0.8) {
-      pressTrend = `気圧は緩やかに低下傾向（${pressDiff3h.toFixed(1)}hPa）にあり、回遊レンジが上がりやすい状況です。`;
-    } else if (pressDiff3h >= 2.0) {
-      pressTrend = `直近3時間で気圧が急上昇（+${pressDiff3h.toFixed(1)}hPa）しており、急変直後はボトムやカバーへのタイトな着き方が強まりやすい傾向です。`;
-    } else if (curPress >= 1018) {
-      pressTrend = `気圧は${Math.round(curPress)}hPaと高気圧圏内で安定しており、変化の少ない時間帯はブレイクやシェードなど地形変化のピンスポット狙いが有効です。`;
+  // ===== 本格的な気象状況解析（気圧配置・傾度・気流・週間気圧トレンド） =====
+  function buildMeteorologicalReport(hourly, curIdx, daily) {
+    const curPress = hourly.pressure_msl[curIdx];
+    const prev3Press = curIdx >= 3 ? hourly.pressure_msl[curIdx - 3] : curPress;
+    const next6Press = (curIdx + 6 < hourly.pressure_msl.length) ? hourly.pressure_msl[curIdx + 6] : curPress;
+    const diffPast3h = curPress - prev3Press;
+    const diffNext6h = next6Press - curPress;
+
+    const windDeg = hourly.wind_direction_10m[curIdx];
+    const windSpd = hourly.wind_speed_10m[curIdx];
+    const dirName = windDirName(windDeg);
+    const tempNow = hourly.temperature_2m[curIdx];
+    const popNow = hourly.precipitation_probability[curIdx];
+    const cloudNow = hourly.cloud_cover ? hourly.cloud_cover[curIdx] : null;
+    const dewNow = hourly.dew_point_2m ? hourly.dew_point_2m[curIdx] : null;
+
+    // 1. 気圧配置と気圧傾向の診断
+    let synopticText = "";
+    if (curPress >= 1022 && Math.abs(diffPast3h) < 1.2 && diffNext6h >= -1.5) {
+      synopticText = `海面更正気圧は${Math.round(curPress)}hPaと優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。`;
+    } else if (diffPast3h <= -2.0 || diffNext6h <= -3.5) {
+      const rateStr = diffNext6h <= -3.5 ? `今後6時間で${diffNext6h.toFixed(1)}hPaの低下が見込まれ` : `直近3時間で${diffPast3h.toFixed(1)}hPa下降しており`;
+      synopticText = `気圧は${Math.round(curPress)}hPaで、${rateStr}、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。`;
+    } else if (diffPast3h >= 2.0 && (dirName === "西" || dirName === "北西" || dirName === "北")) {
+      synopticText = `低気圧の東進に伴い直近3時間で+${diffPast3h.toFixed(1)}hPaと急上昇（現在${Math.round(curPress)}hPa）しており、西高東低の冬型気圧配置や大陸高気圧の張り出しへ移行しています。`;
+    } else if (curPress <= 1008) {
+      synopticText = `気圧は${Math.round(curPress)}hPaと低気圧圏内にあり、大気の状態が不安定で雲が広がりやすい気圧配置です。`;
     } else {
-      pressTrend = `気圧は${Math.round(curPress)}hPa前後で推移しています。`;
+      const trendWord = diffNext6h < -1.0 ? "緩やかな下降傾向" : (diffNext6h > 1.0 ? "緩やかな上昇傾向" : "横ばい圏内");
+      synopticText = `気圧は${Math.round(curPress)}hPaで推移しており、目先6時間は${trendWord}（${diffNext6h >= 0 ? "+" : ""}${diffNext6h.toFixed(1)}hPa）です。`;
     }
 
-    const dir = windDirName(windDeg);
-    let windComment = "";
-    if (windSpd >= 5.0) {
-      windComment = `現在は${dir}風が強め（${windSpd.toFixed(1)}m/s）に吹いているため、風裏となるワンド内やテトラ帯のインサイド、もしくは風表のベイトが溜まるウィンディサイドの絞り込みが鍵になります。`;
+    // 2. 気流・気温・水蒸気（露点）・雲量の解析
+    let airMassText = "";
+    if (windSpd >= 5.5) {
+      airMassText = `大阪平野では${dirName}よりの強い季節風（${windSpd.toFixed(1)}m/s）が吹き抜けており、寒気移流や気圧傾度の増大が顕著です。`;
     } else if (windSpd >= 2.5) {
-      windComment = `${dir}の適度な風（${windSpd.toFixed(1)}m/s）が水面に変化を与えており、巻物や表層〜中層の横の動きに反応が出やすいコンディションです。`;
+      airMassText = `地上風は${dirName}の風${windSpd.toFixed(1)}m/sで、淀川流域の地形に沿った安定した気流が流れています。`;
     } else {
-      windComment = `風は弱く（${dir} ${windSpd.toFixed(1)}m/s）水面が穏やかなため、ライトリグや食わせ重視の繊細なアプローチが噛み合いやすい状況です。`;
+      airMassText = `地上風は${dirName} ${windSpd.toFixed(1)}m/sと弱く、局地的な風系が主体で対流は穏やかです。`;
     }
 
-    const rainComment = popNow >= 50
-      ? `降水確率は${popNow}%と高く、降雨による表層酸素量の増加とローライト化が期待できます。`
-      : `現在の気温は${tempNow.toFixed(1)}℃、降水確率は${popNow}%です。`;
+    let thermoText = `現在の気温は${tempNow.toFixed(1)}℃`;
+    if (dewNow !== null) {
+      const spread = tempNow - dewNow;
+      const dryLabel = spread >= 8.0 ? "空気が乾燥" : (spread <= 2.5 ? "湿潤な空気" : "適度な湿度");
+      thermoText += `（露点温度${dewNow.toFixed(1)}℃・${dryLabel}）`;
+    }
+    if (cloudNow !== null) {
+      thermoText += `、全雲量は${cloudNow}%で`;
+      if (cloudNow <= 20) {
+        thermoText += `放射冷却や日射による昼夜の日較差が大きくなりやすい状況です。`;
+      } else if (cloudNow >= 80) {
+        thermoText += `厚い雲に覆われ日較差が抑えられています（降水確率${popNow}%）。`;
+      } else {
+        thermoText += `雲が点在する空模様です（降水確率${popNow}%）。`;
+      }
+    } else {
+      thermoText += `、降水確率は${popNow}%です。`;
+    }
 
-    return `${pressTrend} ${windComment} ${rainComment}`;
+    // 3. 向こう7日間の気圧・気温トレンド要約
+    let weeklyTrendText = "";
+    if (daily && daily.time && daily.time.length >= 2) {
+      let maxP = -Infinity, minP = Infinity;
+      let maxPDay = "", minPDay = "";
+      for (let i = 0; i < daily.time.length; i++) {
+        const dStr = daily.time[i];
+        const noonIdx = hourly.time.indexOf(`${dStr}T12:00`);
+        if (noonIdx >= 0) {
+          const p = Math.round(hourly.pressure_msl[noonIdx]);
+          const [, mm, dd] = dStr.split("-").map(Number);
+          if (p > maxP) { maxP = p; maxPDay = `${mm}/${dd}`; }
+          if (p < minP) { minP = p; minPDay = `${mm}/${dd}`; }
+        }
+      }
+      if (maxP > -Infinity && minP < Infinity) {
+        const amp = maxP - minP;
+        weeklyTrendText = `向こう7日間の気圧振幅は${amp}hPa（ピーク: ${maxPDay}の${maxP}hPa ／ ボトム: ${minPDay}の${minP}hPa）と予想され、${minPDay}前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。`;
+      }
+    }
+
+    return `${synopticText} ${airMassText} ${thermoText} ${weeklyTrendText}`;
   }
 
   async function loadWidgetData() {
@@ -411,9 +464,16 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("data.json load error:", e);
     }
 
+    // 見出しラベルを「【気象状況の解説】」に統一
+    document.querySelectorAll(".w-detail-title").forEach(el => {
+      if (el.textContent.includes("気象状況の解説")) {
+        el.textContent = "【気象状況の解説】";
+      }
+    });
+
     // Open-Meteo 7日間数値予報＆時間別予報（大阪府枚方〜大阪エリア座標）
     try {
-      const omUrl = "https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7";
+      const omUrl = "https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7";
       const omRes = await fetch(omUrl);
       if (omRes.ok) {
         const om = await omRes.json();
@@ -428,10 +488,9 @@ document.addEventListener("DOMContentLoaded", () => {
           let curIdx = h.time.indexOf(curPrefix);
           if (curIdx < 0) curIdx = 0;
 
-          let pressDiff3h = 0;
           const curPress = h.pressure_msl ? h.pressure_msl[curIdx] : 1013;
           if (curIdx >= 3 && h.pressure_msl) {
-            pressDiff3h = h.pressure_msl[curIdx] - h.pressure_msl[curIdx - 3];
+            const pressDiff3h = h.pressure_msl[curIdx] - h.pressure_msl[curIdx - 3];
             const sign = pressDiff3h >= 0 ? `↑ +${pressDiff3h.toFixed(1)}` : `↓ ${pressDiff3h.toFixed(1)}`;
             const pEl = document.getElementById("pressure-text");
             if (pEl) {
@@ -439,17 +498,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
           }
 
-          // 動的な釣行気象解説を更新
+          // 本格的な気象状況解析を更新
           const impactEl = document.getElementById("weather-impact");
           if (impactEl) {
-            impactEl.textContent = buildDynamicWeatherAnalysis(
-              curPress,
-              pressDiff3h,
-              h.wind_direction_10m[curIdx],
-              h.wind_speed_10m[curIdx],
-              h.temperature_2m[curIdx],
-              h.precipitation_probability[curIdx]
-            );
+            impactEl.textContent = buildMeteorologicalReport(h, curIdx, daily);
           }
 
           const startIdx = Math.max(0, curIdx - 3);
@@ -494,7 +546,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const dt = new Date(yy, mm - 1, dd);
             const dayLabel = `${mm}/${dd}(${days[dt.getDay()]})`;
 
-            // 各日の12:00の気圧を取得して前日比を算出
             const noonIdx = h.time.indexOf(`${dStr}T12:00`);
             const noonPress = (noonIdx >= 0 && h.pressure_msl) ? Math.round(h.pressure_msl[noonIdx]) : null;
             let pressCell = "--";
