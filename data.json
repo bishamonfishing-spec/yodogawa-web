@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/21 12:23",
+  "updatedAt": "12/21 12:40",
   "dateKey": "2026-12-21",
   "hourKey": "12:00",
   "tide": "中潮",
@@ -13,9 +13,9 @@
   "wind": "北東↙1.3m/s",
   "setagawaFlow": "100",
   "biwakoLevel": "6",
-  "amagaseFlow": "106.62",
+  "amagaseFlow": "106.64",
   "amagaseStorage": "48.21%【9642 (20000 x 10³m³)】",
-  "amagaseInflow": "--.--",
+  "amagaseInflow": "107.18",
   "hirakataLevel": "-3.62",
   "hirakataWaterTemp": "12.5°C",
   "hirakataTurbidity": "7.8度",
