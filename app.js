@@ -82,6 +82,17 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function weatherEmoji(code) {
+    if (code === 0) return "☀ 快晴";
+    if (code <= 2) return "🌤 晴れ";
+    if (code === 3) return "☁ 曇り";
+    if (code <= 48) return "🌫 霧";
+    if (code <= 67) return "🌧 雨";
+    if (code <= 77) return "❄ 雪";
+    if (code <= 82) return "🌦 にわか雨";
+    return "⛈ 雷雨";
+  }
+
+  function weatherShortIcon(code) {
     if (code === 0) return "☀";
     if (code <= 2) return "🌤";
     if (code === 3) return "☁";
@@ -92,11 +103,15 @@ document.addEventListener("DOMContentLoaded", () => {
     return "⛈";
   }
 
-  function windText(deg, spd) {
+  function windDirName(deg) {
     const dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
+    return dirs[Math.floor((deg + 22.5) / 45) % 8];
+  }
+
+  function windText(deg, spd) {
     const arrows = ["↓", "↙", "←", "↖", "↑", "↗", "→", "↘"];
     const idx = Math.floor((deg + 22.5) / 45) % 8;
-    return `${dirs[idx]}${arrows[idx]}${spd.toFixed(1)}m/s`;
+    return `${windDirName(deg)}${arrows[idx]}${spd.toFixed(1)}m/s`;
   }
 
   // ===== 淀川河川公園 園内駐車場あり地区（緯度経度＆開園時間ルール） =====
@@ -139,7 +154,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function getCloseHourForDate(now) {
-    // 5/17〜8/16は原則19:00閉園、それ以外は17:00閉園
     const md = (now.getMonth() + 1) * 100 + now.getDate();
     if (md >= 517 && md <= 816) return 19;
     return 17;
@@ -183,14 +197,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     nameEl.textContent = selectedPark.name;
 
-    // 12/29〜1/3の年末年始休園チェック
     if (selectedPark.yearEndClosed && (md >= 1229 || md <= 103)) {
       cdEl.textContent = "本日休園";
       if (remainWrap) remainWrap.classList.add("danger");
       return;
     }
 
-    // 枚方上流駐車場の平日閉鎖チェック
     const openHour = isWeekend ? selectedPark.weOpen : selectedPark.wkOpen;
     if (openHour === null) {
       cdEl.textContent = "平日閉鎖";
@@ -214,7 +226,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const ss = String(totalSec % 60).padStart(2, "0");
     cdEl.textContent = `${hh} : ${mm} : ${ss}`;
 
-    // 残り30分（1800秒）以下で警告表示＆アラート通知
     if (totalSec <= 1800) {
       if (remainWrap) remainWrap.classList.add("danger");
       const todayKey = `${now.toDateString()}_${selectedPark.name}`;
@@ -285,7 +296,7 @@ document.addEventListener("DOMContentLoaded", () => {
           updateParkCountdown();
         }
       },
-      (err) => {
+      () => {
         if (subEl) subEl.textContent = "GPS取得エラー（位置情報の許可を確認してください）";
       },
       { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 }
@@ -304,6 +315,38 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   setInterval(updateParkCountdown, 1000);
+
+  // ===== 気圧・風・気温の実測値から自然な解説文を自動生成 =====
+  function buildDynamicWeatherAnalysis(curPress, pressDiff3h, windDeg, windSpd, tempNow, popNow) {
+    let pressTrend = "";
+    if (pressDiff3h <= -2.0) {
+      pressTrend = `直近3時間で気圧が急降下（${pressDiff3h.toFixed(1)}hPa）しており、低気圧や前線の接近に伴う活性上昇のタイミングです。`;
+    } else if (pressDiff3h <= -0.8) {
+      pressTrend = `気圧は緩やかに低下傾向（${pressDiff3h.toFixed(1)}hPa）にあり、回遊レンジが上がりやすい状況です。`;
+    } else if (pressDiff3h >= 2.0) {
+      pressTrend = `直近3時間で気圧が急上昇（+${pressDiff3h.toFixed(1)}hPa）しており、急変直後はボトムやカバーへのタイトな着き方が強まりやすい傾向です。`;
+    } else if (curPress >= 1018) {
+      pressTrend = `気圧は${Math.round(curPress)}hPaと高気圧圏内で安定しており、変化の少ない時間帯はブレイクやシェードなど地形変化のピンスポット狙いが有効です。`;
+    } else {
+      pressTrend = `気圧は${Math.round(curPress)}hPa前後で推移しています。`;
+    }
+
+    const dir = windDirName(windDeg);
+    let windComment = "";
+    if (windSpd >= 5.0) {
+      windComment = `現在は${dir}風が強め（${windSpd.toFixed(1)}m/s）に吹いているため、風裏となるワンド内やテトラ帯のインサイド、もしくは風表のベイトが溜まるウィンディサイドの絞り込みが鍵になります。`;
+    } else if (windSpd >= 2.5) {
+      windComment = `${dir}の適度な風（${windSpd.toFixed(1)}m/s）が水面に変化を与えており、巻物や表層〜中層の横の動きに反応が出やすいコンディションです。`;
+    } else {
+      windComment = `風は弱く（${dir} ${windSpd.toFixed(1)}m/s）水面が穏やかなため、ライトリグや食わせ重視の繊細なアプローチが噛み合いやすい状況です。`;
+    }
+
+    const rainComment = popNow >= 50
+      ? `降水確率は${popNow}%と高く、降雨による表層酸素量の増加とローライト化が期待できます。`
+      : `現在の気温は${tempNow.toFixed(1)}℃、降水確率は${popNow}%です。`;
+
+    return `${pressTrend} ${windComment} ${rainComment}`;
+  }
 
   async function loadWidgetData() {
     try {
@@ -368,12 +411,14 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("data.json load error:", e);
     }
 
+    // Open-Meteo 7日間数値予報＆時間別予報（大阪府枚方〜大阪エリア座標）
     try {
-      const omUrl = "https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_direction_10m,wind_speed_10m,pressure_msl&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2";
+      const omUrl = "https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7";
       const omRes = await fetch(omUrl);
       if (omRes.ok) {
         const om = await omRes.json();
         const h = om.hourly;
+        const daily = om.daily;
         const tbody = document.getElementById("weather-tbody");
         const now = new Date();
         const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}T${String(now.getHours()).padStart(2, "0")}:00`;
@@ -383,13 +428,28 @@ document.addEventListener("DOMContentLoaded", () => {
           let curIdx = h.time.indexOf(curPrefix);
           if (curIdx < 0) curIdx = 0;
 
+          let pressDiff3h = 0;
+          const curPress = h.pressure_msl ? h.pressure_msl[curIdx] : 1013;
           if (curIdx >= 3 && h.pressure_msl) {
-            const diff = h.pressure_msl[curIdx] - h.pressure_msl[curIdx - 3];
-            const sign = diff >= 0 ? `↑ +${diff.toFixed(1)}` : `↓ ${diff.toFixed(1)}`;
+            pressDiff3h = h.pressure_msl[curIdx] - h.pressure_msl[curIdx - 3];
+            const sign = pressDiff3h >= 0 ? `↑ +${pressDiff3h.toFixed(1)}` : `↓ ${pressDiff3h.toFixed(1)}`;
             const pEl = document.getElementById("pressure-text");
             if (pEl) {
-              pEl.textContent = `気圧: ${Math.round(h.pressure_msl[curIdx])}hPa (${sign})`;
+              pEl.textContent = `気圧: ${Math.round(curPress)}hPa (${sign})`;
             }
+          }
+
+          // 動的な釣行気象解説を更新
+          const impactEl = document.getElementById("weather-impact");
+          if (impactEl) {
+            impactEl.textContent = buildDynamicWeatherAnalysis(
+              curPress,
+              pressDiff3h,
+              h.wind_direction_10m[curIdx],
+              h.wind_speed_10m[curIdx],
+              h.temperature_2m[curIdx],
+              h.precipitation_probability[curIdx]
+            );
           }
 
           const startIdx = Math.max(0, curIdx - 3);
@@ -400,7 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const isCur = i === curIdx ? ' class="current-hour"' : "";
             rowsHtml += `<tr${isCur}>
               <td>${label}</td>
-              <td>${weatherEmoji(h.weather_code[i])}</td>
+              <td>${weatherShortIcon(h.weather_code[i])}</td>
               <td>${h.temperature_2m[i].toFixed(1)}℃</td>
               <td>${h.precipitation_probability[i]}%</td>
               <td>${h.precipitation[i].toFixed(1)}mm</td>
@@ -409,23 +469,103 @@ document.addEventListener("DOMContentLoaded", () => {
           }
           tbody.innerHTML = rowsHtml;
         }
+
+        // 先7日間の数値変化予測テーブルを描画
+        const fcEl = document.getElementById("weather-forecast");
+        if (fcEl && daily && daily.time) {
+          let prevNoonPress = null;
+          let fcTable = `<div style="overflow-x:auto; margin-top:6px;">
+            <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:center; white-space:nowrap;">
+              <thead>
+                <tr style="border-bottom:1px solid #4b5563; color:#d1d5db;">
+                  <th style="padding:5px 4px;">日付</th>
+                  <th style="padding:5px 4px;">天気</th>
+                  <th style="padding:5px 4px;">最高 / 最低</th>
+                  <th style="padding:5px 4px;">降水確率</th>
+                  <th style="padding:5px 4px;">最大風速</th>
+                  <th style="padding:5px 4px;">日中気圧 (前日比)</th>
+                </tr>
+              </thead>
+              <tbody>`;
+
+          for (let dIdx = 0; dIdx < daily.time.length; dIdx++) {
+            const dStr = daily.time[dIdx];
+            const [yy, mm, dd] = dStr.split("-").map(Number);
+            const dt = new Date(yy, mm - 1, dd);
+            const dayLabel = `${mm}/${dd}(${days[dt.getDay()]})`;
+
+            // 各日の12:00の気圧を取得して前日比を算出
+            const noonIdx = h.time.indexOf(`${dStr}T12:00`);
+            const noonPress = (noonIdx >= 0 && h.pressure_msl) ? Math.round(h.pressure_msl[noonIdx]) : null;
+            let pressCell = "--";
+            if (noonPress !== null) {
+              if (prevNoonPress !== null) {
+                const diff = noonPress - prevNoonPress;
+                const diffColor = diff <= -4 ? "#ef4444" : (diff >= 4 ? "#38bdf8" : "#9ca3af");
+                const diffStr = diff >= 0 ? `+${diff}` : `${diff}`;
+                pressCell = `${noonPress}hPa <span style="color:${diffColor}; font-weight:700;">(${diffStr})</span>`;
+              } else {
+                pressCell = `${noonPress}hPa`;
+              }
+              prevNoonPress = noonPress;
+            }
+
+            const wCode = daily.weather_code[dIdx];
+            const tMax = daily.temperature_2m_max[dIdx].toFixed(1);
+            const tMin = daily.temperature_2m_min[dIdx].toFixed(1);
+            const popMax = daily.precipitation_probability_max[dIdx];
+            const wMax = daily.wind_speed_10m_max[dIdx].toFixed(1);
+            const wDir = windDirName(daily.wind_direction_10m_dominant[dIdx]);
+
+            fcTable += `<tr style="border-bottom:1px solid #2e302b;">
+              <td style="padding:6px 4px; font-weight:700;">${dayLabel}</td>
+              <td style="padding:6px 4px;">${weatherEmoji(wCode)}</td>
+              <td style="padding:6px 4px;"><span style="color:#f87171;">${tMax}℃</span> / <span style="color:#60a5fa;">${tMin}℃</span></td>
+              <td style="padding:6px 4px;">${popMax}%</td>
+              <td style="padding:6px 4px;">${wDir} ${wMax}m/s</td>
+              <td style="padding:6px 4px;">${pressCell}</td>
+            </tr>`;
+          }
+
+          fcTable += `</tbody></table></div>`;
+          fcEl.innerHTML = fcTable;
+        }
       }
     } catch (e) {
       console.error("Open-Meteo error:", e);
     }
 
+    // 気象庁 公式週間天気予報JSON（forecast/270000.json）から大阪府の日別予報を整理して取得
     try {
-      const jmaRes = await fetch("https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json");
-      if (jmaRes.ok) {
-        const jma = await jmaRes.json();
+      const jmaForecastRes = await fetch("https://www.jma.go.jp/bosai/forecast/data/forecast/270000.json");
+      if (jmaForecastRes.ok) {
+        const jmaList = await jmaForecastRes.json();
         const reasonEl = document.getElementById("weather-reason");
-        const impactEl = document.getElementById("weather-impact");
-        const fcEl = document.getElementById("weather-forecast");
-        if (reasonEl) reasonEl.textContent = jma.text || "";
-        if (impactEl) impactEl.textContent = "気圧変化と風向きの切り替わりタイミング（特に北東〜北風への変化や低気圧接近時の気圧低下）がバスの捕食スイッチの目安になります。";
-        if (fcEl) fcEl.textContent = (jma.text || "").split("\n")[0] || "気象庁データ取得済み";
+        if (reasonEl && Array.isArray(jmaList) && jmaList.length >= 2) {
+          const weeklyBlock = jmaList[1];
+          const pubTime = weeklyBlock.reportDatetime ? weeklyBlock.reportDatetime.slice(0, 16).replace("T", " ") : "";
+          const tsWeather = weeklyBlock.timeSeries[0];
+          const tsTemp = weeklyBlock.timeSeries[1];
+          const timeDefines = tsWeather.timeDefines || [];
+          const areaW = tsWeather.areas[0] || {};
+          const areaT = tsTemp.areas[0] || {};
+
+          let summaryLines = [`発表日時: ${pubTime}（気象庁 大阪管区気象台 週間天気予報）`];
+          for (let i = 0; i < timeDefines.length; i++) {
+            const dt = new Date(timeDefines[i]);
+            const md = `${dt.getMonth() + 1}/${dt.getDate()}(${days[dt.getDay()]})`;
+            const pop = areaW.pops && areaW.pops[i] !== "" ? `降水確率 ${areaW.pops[i]}%` : "降水確率 --";
+            const rel = areaW.reliabilities && areaW.reliabilities[i] ? `［信頼度:${areaW.reliabilities[i]}］` : "";
+            const minT = areaT.tempsMin && areaT.tempsMin[i] !== "" ? `${areaT.tempsMin[i]}℃` : "--";
+            const maxT = areaT.tempsMax && areaT.tempsMax[i] !== "" ? `${areaT.tempsMax[i]}℃` : "--";
+            summaryLines.push(`・${md}：${pop} ／ 最低 ${minT}・最高 ${maxT} ${rel}`);
+          }
+          reasonEl.innerHTML = summaryLines.join("<br>");
+        }
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error("JMA weekly forecast error:", e);
+    }
   }
 
   const wToggle = document.getElementById("weather-box-toggle");
