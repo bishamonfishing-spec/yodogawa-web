@@ -29,7 +29,9 @@ data = {
     "hirakataWaterTemp": "--°C",
     "hirakataTurbidity": "--度",
     "hirakataDO": "--mg/L",
-    "hirakataUpdatedAt": "--/-- --:--"
+    "hirakataUpdatedAt": "--/-- --:--",
+    "pressure": "----hPa",
+    "weatherStatus": "平常"
 }
 
 # 1. bass-blog.com から枚方（水位・水温・濁度・DO）＋瀬田川（あれば）を取得
@@ -92,11 +94,49 @@ for i in range(7):
     except Exception:
         continue
 
-# 4. 最新 data.json を保存
+# 4. 気圧（Open-Meteo）
+try:
+    om_url = "https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&hourly=pressure_msl&timezone=Asia%2FTokyo&forecast_days=1"
+    om = json.loads(fetch_text(om_url))
+    times = om.get("hourly", {}).get("time", [])
+    pressures = om.get("hourly", {}).get("pressure_msl", [])
+    cur_key = now.strftime("%Y-%m-%dT%H:00")
+    if cur_key in times:
+        idx = times.index(cur_key)
+        if pressures[idx] is not None:
+            data["pressure"] = f"{round(pressures[idx])}hPa"
+except Exception as e:
+    print("pressure error:", e)
+
+# 5. 気象状況（JMA）
+try:
+    red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "大気の状態が不安定", "大気が非常に不安定", "雷雲", "雷を伴", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
+    orange = ["寒波", "強い寒気", "冬型の気圧配置", "南岸低気圧", "メイストーム", "春一番", "木枯らし", "梅雨前線", "秋雨前線", "夕立", "ゲリラ豪雨", "大雨", "大雪", "突風"]
+    yellow = ["放射冷却", "寒の戻り", "低気圧が接近", "低気圧の接近", "気圧の谷", "寒冷前線", "温暖前線", "停滞前線", "前線", "熱帯低気圧", "台風一過", "猛暑日", "酷暑", "強風", "黄砂", "フェーン現象", "移動性高気圧", "積雪"]
+
+    jma_obj = json.loads(fetch_text("https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json"))
+    overview = jma_obj.get("text", "").strip()
+    r = [k for k in red if k in overview]
+    o = [k for k in orange if k in overview]
+    y = [k for k in yellow if k in overview]
+    if r:
+        data["weatherStatus"] = f"⚠ {'・'.join(r[:2])}"
+    elif o:
+        data["weatherStatus"] = f"▲ {'・'.join(o[:2])}"
+    elif y:
+        data["weatherStatus"] = f"● {'・'.join(y[:2])}"
+    elif "高気圧に覆われ" in overview:
+        data["weatherStatus"] = "高気圧（安定）"
+    else:
+        data["weatherStatus"] = "平常"
+except Exception as e:
+    print("jma error:", e)
+
+# 6. 最新 data.json を保存
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
 
-# 5. 履歴 history.json に追記保存（1時間ごとの最新値で上書き）
+# 7. 履歴 history.json に追記保存
 history_path = "history.json"
 history = {}
 if os.path.exists(history_path):
@@ -115,6 +155,8 @@ history[date_key][hour_key] = {
     "updatedAt": data["updatedAt"],
     "setagawaFlow": data["setagawaFlow"],
     "amagaseFlow": data["amagaseFlow"],
+    "pressure": data["pressure"],
+    "weatherStatus": data["weatherStatus"],
     "hirakataLevel": data["hirakataLevel"],
     "hirakataWaterTemp": data["hirakataWaterTemp"],
     "hirakataTurbidity": data["hirakataTurbidity"],
