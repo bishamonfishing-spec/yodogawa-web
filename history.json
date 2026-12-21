@@ -744,6 +744,119 @@
       "hirakataTurbidity": "7.9度",
       "hirakataDO": "10.3mg/L",
       "hirakataUpdatedAt": "12/21 16:00"
+    },
+    "17:00": {
+      "updatedAt": "12/21 17:30",
+      "weatherSlot": "17-23",
+      "tide": "中潮",
+      "moon": "満月(11.7)",
+      "pressure": "1023hPa",
+      "weatherStatus": "高気圧（安定）",
+      "weather": "☀",
+      "temp": "9.9℃",
+      "pop": "0%",
+      "rain": "0.0mm",
+      "wind": "北↓1.3m/s",
+      "setagawaFlow": "100",
+      "biwakoLevel": "6",
+      "amagaseFlow": "110.29",
+      "amagaseStorage": "48.34%【9667 (20000 x 10³m³)】",
+      "amagaseInflow": "111.06",
+      "hirakataLevel": "-3.58",
+      "hirakataWaterTemp": "12.9°C",
+      "hirakataTurbidity": "7.9度",
+      "hirakataDO": "10.3mg/L",
+      "hirakataUpdatedAt": "12/21 17:00"
+    },
+    "weatherReports": {
+      "17-23": {
+        "slotKey": "17-23",
+        "slotLabel": "PM17:00〜23:59（当日17:00発表基準）",
+        "capturedAt": "2026-12-21 17:30",
+        "analysisText": "低気圧の東進に伴い直近3時間で+2.9hPaと急上昇（現在1023hPa）しており、西高東低の冬型気圧配置や大陸高気圧の張り出しへ移行しています。 地上風は北 1.3m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は9.9℃（露点温度2.9℃・適度な湿度）、全雲量は18%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です。 向こう7日間の気圧振幅は21hPa（ピーク: 12/23の1030hPa ／ ボトム: 12/26の1009hPa）と予想され、12/26前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "dailyForecast": [
+          {
+            "dateLabel": "12/21(月)",
+            "weatherLabel": "☁ 曇り",
+            "tempMax": "11.8",
+            "tempMin": "4.8",
+            "popMax": "78%",
+            "windText": "北 2.3m/s",
+            "noonPress": 1022,
+            "pressDiff": null
+          },
+          {
+            "dateLabel": "12/22(火)",
+            "weatherLabel": "☀ 快晴",
+            "tempMax": "12.4",
+            "tempMin": "3.1",
+            "popMax": "0%",
+            "windText": "東 1.3m/s",
+            "noonPress": 1029,
+            "pressDiff": 7
+          },
+          {
+            "dateLabel": "12/23(水)",
+            "weatherLabel": "☁ 曇り",
+            "tempMax": "12.7",
+            "tempMin": "3.1",
+            "popMax": "48%",
+            "windText": "北東 1.4m/s",
+            "noonPress": 1030,
+            "pressDiff": 1
+          },
+          {
+            "dateLabel": "12/24(木)",
+            "weatherLabel": "🌧 雨",
+            "tempMax": "14.8",
+            "tempMin": "5.5",
+            "popMax": "60%",
+            "windText": "北 4.0m/s",
+            "noonPress": 1026,
+            "pressDiff": -4
+          },
+          {
+            "dateLabel": "12/25(金)",
+            "weatherLabel": "☁ 曇り",
+            "tempMax": "12.7",
+            "tempMin": "4.3",
+            "popMax": "46%",
+            "windText": "西 3.4m/s",
+            "noonPress": 1015,
+            "pressDiff": -11
+          },
+          {
+            "dateLabel": "12/26(土)",
+            "weatherLabel": "🌧 雨",
+            "tempMax": "9.2",
+            "tempMin": "0.3",
+            "popMax": "53%",
+            "windText": "西 6.0m/s",
+            "noonPress": 1009,
+            "pressDiff": -6
+          },
+          {
+            "dateLabel": "12/27(日)",
+            "weatherLabel": "❄ 雪",
+            "tempMax": "6.0",
+            "tempMin": "-1.5",
+            "popMax": "14%",
+            "windText": "西 4.6m/s",
+            "noonPress": 1016,
+            "pressDiff": 7
+          }
+        ],
+        "jmaWeekly": [
+          "発表日時: 2026-12-21 17:00（気象庁 大阪管区気象台 週間天気予報）",
+          "・12/22(火)：降水確率 --% ／ 最低 --℃・最高 --℃",
+          "・12/23(水)：降水確率 20% ／ 最低 4℃・最高 14℃",
+          "・12/24(木)：降水確率 40% ／ 最低 6℃・最高 14℃ ［信頼度:B］",
+          "・12/25(金)：降水確率 70% ／ 最低 8℃・最高 12℃ ［信頼度:B］",
+          "・12/26(土)：降水確率 50% ／ 最低 4℃・最高 10℃ ［信頼度:C］",
+          "・12/27(日)：降水確率 30% ／ 最低 2℃・最高 7℃ ［信頼度:A］",
+          "・12/28(月)：降水確率 20% ／ 最低 3℃・最高 9℃ ［信頼度:A］"
+        ]
+      }
     }
   }
 }
