@@ -722,6 +722,28 @@
       "hirakataTurbidity": "7.8度",
       "hirakataDO": "10.3mg/L",
       "hirakataUpdatedAt": "12/21 14:00"
+    },
+    "16:00": {
+      "updatedAt": "12/21 16:10",
+      "tide": "中潮",
+      "moon": "満月(11.6)",
+      "pressure": "1022hPa",
+      "weatherStatus": "高気圧（安定）",
+      "weather": "🌤",
+      "temp": "11.4℃",
+      "pop": "0%",
+      "rain": "0.0mm",
+      "wind": "北↓1.8m/s",
+      "setagawaFlow": "100",
+      "biwakoLevel": "6",
+      "amagaseFlow": "110.29",
+      "amagaseStorage": "48.34%【9667 (20000 x 10³m³)】",
+      "amagaseInflow": "111.06",
+      "hirakataLevel": "-3.59",
+      "hirakataWaterTemp": "13.0°C",
+      "hirakataTurbidity": "7.9度",
+      "hirakataDO": "10.3mg/L",
+      "hirakataUpdatedAt": "12/21 16:00"
     }
   }
 }
