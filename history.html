@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <style>
     .h-page {
-      max-width: 960px;
+      max-width: 1180px;
       margin: 0 auto;
       background: #1c1b1a;
       border-radius: 12px;
@@ -60,9 +60,9 @@
       flex: 1;
       align-items: stretch;
     }
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       .h-workspace {
-        grid-template-columns: 125px 1fr;
+        grid-template-columns: 120px 1fr;
         gap: 6px;
       }
     }
@@ -150,7 +150,7 @@
     }
     .h-table-scroll {
       overflow-x: auto;
-      max-height: 420px;
+      max-height: 440px;
     }
     .h-table {
       width: 100%;
@@ -166,6 +166,17 @@
       padding: 6px 8px;
       border: 1px solid #3d4452;
       text-align: center;
+      z-index: 2;
+    }
+    .h-table th:first-child,
+    .h-table td:first-child {
+      position: sticky;
+      left: 0;
+      background: #22262e;
+      z-index: 1;
+    }
+    .h-table th:first-child {
+      z-index: 3;
     }
     .h-table td {
       padding: 6px 8px;
@@ -186,12 +197,10 @@
     </div>
 
     <div class="h-workspace">
-      <!-- 左側：期間選択（新しい年月・年が上に追加） -->
       <div id="period-list" class="h-sidebar">
         <div class="h-sidebar-note">● 新しい期間が上に追加</div>
       </div>
 
-      <!-- 右側：初期状態は案内表示、選択すると日付別リストを表示 -->
       <div id="detail-area" class="h-content">
         <div class="h-placeholder">左から確認したい期間を選択して下さい</div>
       </div>
@@ -201,7 +210,116 @@
   <script>
     const pad2 = (n) => String(n).padStart(2, "0");
     const DOW_FULL = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
+    const normDeg = (deg) => ((deg % 360) + 360) % 360;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+
     let historyData = {};
+    let archiveWeatherMap = {};
+
+    // === 潮周り・月齢の計算（トップページと同一ロジック） ===
+    function getTideForDate(dateKey) {
+      const d = new Date(`${dateKey}T12:00:00+09:00`);
+      const jd = d.getTime() / 86400000.0 + 2440587.5;
+      const t = (jd - 2451545.0) / 36525.0;
+      const l0 = normDeg(280.46646 + 36000.76983 * t);
+      const mSun = toRad(normDeg(357.52911 + 35999.05029 * t));
+      const sunLon = normDeg(
+        l0 + (1.914602 - 0.004817 * t) * Math.sin(mSun) +
+        0.019993 * Math.sin(2 * mSun) + 0.000289 * Math.sin(3 * mSun)
+      );
+      const lPrime = normDeg(218.3165 + 481267.8813 * t);
+      const elongD = toRad(normDeg(297.8502 + 445267.1115 * t));
+      const mMoon = toRad(normDeg(134.9634 + 477198.8676 * t));
+      const f = toRad(normDeg(93.2721 + 483202.0175 * t));
+      const moonLon = normDeg(
+        lPrime + 6.2886 * Math.sin(mMoon) + 1.2740 * Math.sin(2 * elongD - mMoon) +
+        0.6583 * Math.sin(2 * elongD) + 0.2136 * Math.sin(2 * mMoon) -
+        0.1851 * Math.sin(mSun) - 0.1143 * Math.sin(2 * f)
+      );
+      const angle = normDeg(moonLon - sunLon);
+      if (angle >= 336 || angle < 24 || (angle >= 156 && angle < 204)) return "大潮";
+      if ((angle >= 24 && angle < 72) || (angle >= 132 && angle < 156) || (angle >= 204 && angle < 252) || (angle >= 312 && angle < 336)) return "中潮";
+      if ((angle >= 72 && angle < 108) || (angle >= 252 && angle < 288)) return "小潮";
+      if ((angle >= 108 && angle < 120) || (angle >= 288 && angle < 300)) return "長潮";
+      return "若潮";
+    }
+
+    function calcMoonPhaseJDE(k) {
+      const t = k / 1236.85;
+      const t2 = t * t, t3 = t2 * t, t4 = t3 * t;
+      let jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * t2 - 0.000000150 * t3 + 0.00000000073 * t4;
+      const m = toRad(2.5534 + 29.10535670 * k - 0.0000014 * t2 - 0.00000011 * t3);
+      const mPrime = toRad(201.5643 + 385.81693528 * k + 0.0107582 * t2 + 0.00001238 * t3 - 0.000000058 * t4);
+      const f = toRad(160.7108 + 390.67050284 * k - 0.0016118 * t2 - 0.00000227 * t3 + 0.000000011 * t4);
+      const e = 1.0 - 0.002516 * t - 0.000074 * t2;
+      const corr = -0.40720 * Math.sin(mPrime) + 0.17241 * e * Math.sin(m) + 0.01608 * Math.sin(2 * mPrime) +
+        0.01039 * Math.sin(2 * f) + 0.00739 * e * Math.sin(mPrime - m) - 0.00514 * e * Math.sin(mPrime + m) +
+        0.00208 * e * e * Math.sin(2 * m) - 0.00111 * Math.sin(mPrime - 2 * f) - 0.00057 * Math.sin(mPrime + 2 * f) +
+        0.00056 * e * Math.sin(2 * mPrime + m) - 0.00042 * Math.sin(3 * mPrime) + 0.00042 * e * Math.sin(m + 2 * f) +
+        0.00038 * e * Math.sin(m - 2 * f) - 0.00024 * e * Math.sin(2 * mPrime - m);
+      return jde + corr - 69.0 / 86400.0;
+    }
+
+    function getMoonForDate(dateKey) {
+      const d = new Date(`${dateKey}T12:00:00+09:00`);
+      const nowJd = d.getTime() / 86400000.0 + 2440587.5;
+      const startOfYear = new Date(d.getFullYear(), 0, 1);
+      const dayOfYear = Math.floor((d - startOfYear) / 86400000) + 1;
+      const kApprox = Math.floor((d.getFullYear() + (dayOfYear - 0.5) / 365.25 - 2000.0) * 12.3685);
+
+      let prevNewJde = 0;
+      for (let offset = -2; offset <= 2; offset++) {
+        const jdeNew = calcMoonPhaseJDE(kApprox + offset);
+        if (jdeNew <= nowJd) prevNewJde = jdeNew;
+      }
+      const age = Math.max(0, nowJd - prevNewJde);
+      const name = (age < 3.7 || age >= 25.8) ? "新月" : age < 11.1 ? "上弦" : age < 18.5 ? "満月" : "下弦";
+      return `${name}(${age.toFixed(1)})`;
+    }
+
+    function getWeatherEmoji(code) {
+      if (code == null) return "--";
+      if (code === 0) return "☀";
+      if (code <= 2) return "🌤";
+      if (code === 3) return "☁";
+      if (code <= 48) return "🌫";
+      if (code <= 67) return "🌧";
+      if (code <= 77) return "❄";
+      if (code <= 82) return "🌦";
+      return "⛈";
+    }
+
+    function getWindDirArrow(deg) {
+      if (deg == null) return "--";
+      const dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
+      const arrows = ["↓", "↙", "←", "↖", "↑", "↗", "→", "↘"];
+      const idx = Math.floor((deg + 22.5) / 45.0) % 8;
+      return `${dirs[idx]}${arrows[idx]}`;
+    }
+
+    // 保存済みレコード + 過去補完データを合体した完全な1行オブジェクトを返す
+    function buildFullRow(dateKey, hKey, rawRow) {
+      const isoKey = `${dateKey}T${hKey}`;
+      const wx = archiveWeatherMap[isoKey] || {};
+      return {
+        tide: rawRow.tide || getTideForDate(dateKey),
+        moon: rawRow.moon || getMoonForDate(dateKey),
+        pressure: (rawRow.pressure && rawRow.pressure !== "----hPa") ? rawRow.pressure : (wx.pressure || "--"),
+        weatherStatus: rawRow.weatherStatus || "--",
+        weather: rawRow.weather || wx.weather || "--",
+        temp: rawRow.temp || wx.temp || "--",
+        pop: rawRow.pop || wx.pop || "--",
+        rain: rawRow.rain || wx.rain || "--",
+        wind: rawRow.wind || wx.wind || "--",
+        setagawaFlow: rawRow.setagawaFlow || "--",
+        amagaseFlow: rawRow.amagaseFlow || "--",
+        hirakataLevel: rawRow.hirakataLevel || "--",
+        hirakataWaterTemp: (rawRow.hirakataWaterTemp || "--").replace(/\s+/g, ""),
+        hirakataTurbidity: rawRow.hirakataTurbidity || "--",
+        hirakataDO: rawRow.hirakataDO || "--",
+        hirakataUpdatedAt: rawRow.hirakataUpdatedAt || ""
+      };
+    }
 
     function formatDateLabel(dateKey) {
       const d = new Date(`${dateKey}T00:00:00`);
@@ -232,18 +350,25 @@
         const rowsHtml = hours.map((hKey) => {
           const hh = parseInt(hKey.split(":")[0], 10);
           const ampmLabel = `${hh < 12 ? "AM" : "PM"}${pad2(hh)}:00`;
-          const r = hoursMap[hKey];
+          const r = buildFullRow(dateKey, hKey, hoursMap[hKey]);
           return `
             <tr>
               <td>${ampmLabel}</td>
-              <td>${r.setagawaFlow || "--"}</td>
-              <td>${r.amagaseFlow || "--"}</td>
-              <td>${r.pressure || "--"}</td>
-              <td>${r.weatherStatus || "--"}</td>
-              <td>${r.hirakataLevel || "--"}</td>
-              <td>${(r.hirakataWaterTemp || "--").replace(/\s+/g, "")}</td>
-              <td>${r.hirakataTurbidity || "--"}</td>
-              <td>${r.hirakataDO || "--"}</td>
+              <td>${r.tide}</td>
+              <td>${r.moon}</td>
+              <td>${r.pressure}</td>
+              <td>${r.weatherStatus}</td>
+              <td>${r.weather}</td>
+              <td>${r.temp}</td>
+              <td>${r.pop}</td>
+              <td>${r.rain}</td>
+              <td>${r.wind}</td>
+              <td>${r.setagawaFlow}</td>
+              <td>${r.amagaseFlow}</td>
+              <td>${r.hirakataLevel}</td>
+              <td>${r.hirakataWaterTemp}</td>
+              <td>${r.hirakataTurbidity}</td>
+              <td>${r.hirakataDO}</td>
             </tr>
           `;
         }).join("");
@@ -258,10 +383,17 @@
               <thead>
                 <tr>
                   <th>日付 / 時間</th>
+                  <th>潮周り</th>
+                  <th>月齢</th>
+                  <th>気圧</th>
+                  <th>気象情報</th>
+                  <th>天候</th>
+                  <th>気温</th>
+                  <th>降水%</th>
+                  <th>降水量</th>
+                  <th>風向き</th>
                   <th>瀬田川洗堰<br>全放流量</th>
                   <th>天ヶ瀬ダム<br>全放流量</th>
-                  <th>気圧</th>
-                  <th>気象状況</th>
                   <th>枚方<br>水位</th>
                   <th>枚方<br>水温</th>
                   <th>枚方<br>濁度</th>
@@ -276,11 +408,36 @@
       });
     }
 
+    async function fetchPastWeatherBackup() {
+      try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_direction_10m,wind_speed_10m,pressure_msl&wind_speed_unit=ms&timezone=Asia%2FTokyo&past_days=14&forecast_days=1";
+        const res = await fetch(url, { cache: "no-store" });
+        const data = await res.json();
+        const h = data.hourly || {};
+        const times = h.time || [];
+        for (let i = 0; i < times.length; i++) {
+          archiveWeatherMap[times[i]] = {
+            pressure: h.pressure_msl[i] != null ? `${Math.round(h.pressure_msl[i])}hPa` : "--",
+            weather: getWeatherEmoji(h.weather_code[i]),
+            temp: h.temperature_2m[i] != null ? `${h.temperature_2m[i].toFixed(1)}℃` : "--",
+            pop: h.precipitation_probability[i] != null ? `${h.precipitation_probability[i]}%` : "--",
+            rain: h.precipitation[i] != null ? `${h.precipitation[i].toFixed(1)}mm` : "--",
+            wind: (h.wind_direction_10m[i] != null && h.wind_speed_10m[i] != null)
+              ? `${getWindDirArrow(h.wind_direction_10m[i])}${h.wind_speed_10m[i].toFixed(1)}m/s`
+              : "--"
+          };
+        }
+      } catch (_) {}
+    }
+
     async function initHistoryPage() {
       const listEl = document.getElementById("period-list");
       try {
-        const res = await fetch(`./history.json?t=${Date.now()}`, { cache: "no-store" });
-        historyData = await res.json();
+        const [histRes] = await Promise.all([
+          fetch(`./history.json?t=${Date.now()}`, { cache: "no-store" }),
+          fetchPastWeatherBackup()
+        ]);
+        historyData = await histRes.json();
         const dates = Object.keys(historyData).sort().reverse();
 
         if (!dates.length) {
@@ -288,12 +445,11 @@
           return;
         }
 
-        // 年月（YYYY-MM）と年（YYYY）を新しい順に抽出して上に追加
         const periods = [];
         const seen = new Set();
         for (const d of dates) {
-          const ym = d.slice(0, 7); // 2026-12
-          const y = d.slice(0, 4);  // 2026
+          const ym = d.slice(0, 7);
+          const y = d.slice(0, 4);
           if (!seen.has(ym)) {
             seen.add(ym);
             const [yy, mm] = ym.split("-");
@@ -327,24 +483,31 @@
         alert("出力できる履歴データがまだありません。");
         return;
       }
-      const lines = ["日付,時刻,瀬田川洗堰全放流量,天ヶ瀬ダム全放流量,気圧,気象状況,枚方水位,枚方水温,枚方濁度,枚方DO,枚方更新日時"];
+      const lines = ["日付,時刻,潮周り,月齢,気圧,気象情報,天候,気温,降水%,降水量,風向き,瀬田川洗堰全放流量,天ヶ瀬ダム全放流量,枚方水位,枚方水温,枚方濁度,枚方DO,枚方更新日時"];
       for (const dateKey of dates) {
         const hoursMap = historyData[dateKey] || {};
         const hours = Object.keys(hoursMap).sort();
         for (const hKey of hours) {
-          const r = hoursMap[hKey];
+          const r = buildFullRow(dateKey, hKey, hoursMap[hKey]);
           lines.push([
             dateKey,
             hKey,
-            r.setagawaFlow || "",
-            r.amagaseFlow || "",
-            r.pressure || "",
-            r.weatherStatus || "",
-            r.hirakataLevel || "",
-            (r.hirakataWaterTemp || "").replace(/\s+/g, ""),
-            r.hirakataTurbidity || "",
-            r.hirakataDO || "",
-            r.hirakataUpdatedAt || ""
+            r.tide,
+            r.moon,
+            r.pressure,
+            r.weatherStatus,
+            r.weather,
+            r.temp,
+            r.pop,
+            r.rain,
+            r.wind,
+            r.setagawaFlow,
+            r.amagaseFlow,
+            r.hirakataLevel,
+            r.hirakataWaterTemp,
+            r.hirakataTurbidity,
+            r.hirakataDO,
+            r.hirakataUpdatedAt
           ].join(","));
         }
       }
