@@ -16,21 +16,21 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
     }
     .page-panel {
-      max-width: 1440px;
+      max-width: 1520px;
       margin: 0 auto;
       background-color: #1c1d1a;
       border: 1px solid #2e302b;
       border-radius: 14px;
-      padding: 20px;
+      padding: 20px 24px;
     }
     .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       padding-bottom: 14px;
       border-bottom: 1px solid #2e302b;
-      gap: 12px;
+      gap: 16px;
       flex-wrap: wrap;
     }
     .top-bar h1 {
@@ -39,12 +39,32 @@
       font-weight: 800;
       color: #ffffff;
     }
+    .filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .dropdown-select {
+      background-color: #ffffff;
+      color: #111827;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      padding: 7px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 115px;
+    }
+    .dropdown-select.month-select {
+      min-width: 185px;
+    }
     .top-actions {
       display: flex;
       gap: 10px;
     }
     .btn {
-      padding: 8px 16px;
+      padding: 8px 18px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: 700;
@@ -67,56 +87,15 @@
     .btn-close:hover {
       background: #374151;
     }
-    .layout {
-      display: flex;
-      gap: 18px;
-      align-items: flex-start;
-    }
-    .sidebar {
-      width: 220px;
-      flex-shrink: 0;
-      background: #161714;
-      border: 1px solid #2e302b;
-      border-radius: 10px;
-      padding: 12px;
-    }
-    .sidebar-note {
-      font-size: 12px;
-      color: #9ca3af;
-      margin-bottom: 10px;
-    }
-    .period-btn {
-      display: block;
-      width: 100%;
-      text-align: left;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      border-radius: 8px;
-      border: 1px solid #374151;
-      background: #1f201d;
-      color: #d1d5db;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .period-btn.active {
-      border-color: #2dd4bf;
-      background: rgba(20, 184, 166, 0.18);
-      color: #2dd4bf;
-    }
-    .main-area {
-      flex: 1;
-      min-width: 0;
-    }
     .status-line {
       font-size: 14px;
       color: #9ca3af;
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
     .day-card {
       border: 1px solid #374151;
       border-radius: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       overflow: hidden;
       background: #181916;
     }
@@ -124,10 +103,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 16px;
+      padding: 14px 18px;
       background: #232520;
       cursor: pointer;
       user-select: none;
+    }
+    .day-header:hover {
+      background: #2a2d27;
     }
     .day-title {
       font-size: 16px;
@@ -140,7 +122,7 @@
     }
     .table-scroll {
       overflow-x: auto;
-      max-height: 520px;
+      max-height: 540px;
       overflow-y: auto;
     }
     table {
@@ -168,13 +150,13 @@
     tr:hover td {
       background: #242621;
     }
-    @media (max-width: 768px) {
-      .layout {
-        flex-direction: column;
-      }
-      .sidebar {
-        width: 100%;
-      }
+    .empty-msg {
+      padding: 24px;
+      text-align: center;
+      color: #9ca3af;
+      background: #181916;
+      border: 1px solid #374151;
+      border-radius: 10px;
     }
   </style>
 </head>
@@ -182,29 +164,26 @@
   <div class="page-panel">
     <div class="top-bar">
       <h1>淀川 過去データ履歴</h1>
+
+      <div class="filter-controls">
+        <select id="select-year" class="dropdown-select" aria-label="年を選択"></select>
+        <select id="select-month" class="dropdown-select month-select" aria-label="月を選択"></select>
+      </div>
+
       <div class="top-actions">
         <button id="btn-export-csv" class="btn btn-csv">CSV出力</button>
         <a href="./index.html" class="btn btn-close">閉じる</a>
       </div>
     </div>
 
-    <div class="layout">
-      <aside class="sidebar">
-        <div class="sidebar-note">● 新しい期間が上に追加</div>
-        <div id="period-list"></div>
-      </aside>
-
-      <main class="main-area">
-        <div id="display-info" class="status-line">読み込み中...</div>
-        <div id="history-container"></div>
-      </main>
-    </div>
+    <div id="display-info" class="status-line">読み込み中...</div>
+    <div id="history-container"></div>
   </div>
 
   <script>
     const daysJP = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
     let allHistory = {};
-    let currentPeriod = "";
+    let currentYm = "";
 
     function formatAmPmHour(hourKey) {
       const h = parseInt(hourKey.split(":")[0], 10);
@@ -224,53 +203,80 @@
       return `${yy}.${mm}.${dd}(${daysJP[d.getDay()]})`;
     }
 
-    function getPeriods(dates) {
-      const ymSet = new Set();
-      const ySet = new Set();
-      dates.forEach(dt => {
-        ymSet.add(dt.slice(0, 7));
-        ySet.add(dt.slice(0, 4));
+    function populateYearOptions() {
+      const yearSelect = document.getElementById("select-year");
+      const nowYear = new Date().getFullYear();
+      const yearSet = new Set();
+
+      // 2026年〜2030年まで1年ごとに選択肢を用意（データにそれ以外の年があれば自動追加）
+      for (let y = 2026; y <= Math.max(2030, nowYear + 2); y++) {
+        yearSet.add(String(y));
+      }
+      Object.keys(allHistory).forEach(dt => {
+        if (dt.length >= 4) yearSet.add(dt.slice(0, 4));
       });
-      const list = [];
-      Array.from(ymSet).sort().reverse().forEach(ym => {
-        const [y, m] = ym.split("-");
-        list.push({ key: ym, label: `● ${y}年${Number(m)}月` });
-      });
-      Array.from(ySet).sort().reverse().forEach(y => {
-        list.push({ key: y, label: `● ${y}年データ` });
-      });
-      return list;
+
+      const years = Array.from(yearSet).sort();
+      yearSelect.innerHTML = years.map(y => `<option value="${y}">${y}年</option>`).join("");
+
+      const defaultYear = yearSet.has(String(nowYear)) ? String(nowYear) : years[0];
+      yearSelect.value = defaultYear;
     }
 
-    function renderPeriod(periodKey, periodLabel) {
-      currentPeriod = periodKey;
-      document.querySelectorAll(".period-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.key === periodKey);
-      });
+    function populateMonthOptions(selectedYear, preferMonth) {
+      const monthSelect = document.getElementById("select-month");
+      const options = [];
+      for (let m = 12; m >= 1; m--) {
+        const mm = String(m).padStart(2, "0");
+        const ym = `${selectedYear}-${mm}`;
+        options.push(`<option value="${ym}">${selectedYear}年${mm}月</option>`);
+      }
+      monthSelect.innerHTML = options.join("");
 
+      if (preferMonth) {
+        const targetYm = `${selectedYear}-${preferMonth}`;
+        monthSelect.value = targetYm;
+      } else {
+        // データが存在する最新月があればそれを選択、なければ現在月
+        const existingMonths = Object.keys(allHistory)
+          .filter(dt => dt.startsWith(selectedYear + "-"))
+          .map(dt => dt.slice(0, 7))
+          .sort()
+          .reverse();
+        if (existingMonths.length > 0) {
+          monthSelect.value = existingMonths[0];
+        } else {
+          const curM = String(new Date().getMonth() + 1).padStart(2, "0");
+          monthSelect.value = `${selectedYear}-${curM}`;
+        }
+      }
+    }
+
+    function renderMonthData(ym) {
+      currentYm = ym;
+      const [y, m] = ym.split("-");
       const matchedDates = Object.keys(allHistory)
-        .filter(dt => dt.startsWith(periodKey))
+        .filter(dt => dt.startsWith(ym + "-"))
         .sort()
         .reverse();
 
       const infoEl = document.getElementById("display-info");
       if (infoEl) {
-        infoEl.textContent = `表示中 : ${periodLabel.replace("● ", "")} (${matchedDates.length}日分)`;
+        infoEl.textContent = `表示中 : ${y}年${Number(m)}月データ (${matchedDates.length}日分)`;
       }
 
       const container = document.getElementById("history-container");
       if (!container) return;
 
       if (matchedDates.length === 0) {
-        container.innerHTML = "<p>データがありません。</p>";
+        container.innerHTML = `<div class="empty-msg">${y}年${Number(m)}月の記録データはまだありません。</div>`;
         return;
       }
 
       let html = "";
-      matchedDates.forEach((dt, idx) => {
+      matchedDates.forEach((dt) => {
         const hoursObj = allHistory[dt] || {};
         const hourKeys = Object.keys(hoursObj).sort();
-        const isOpen = idx === 0;
 
         let rowsHtml = "";
         hourKeys.forEach(hk => {
@@ -320,10 +326,10 @@
         html += `
           <div class="day-card">
             <div class="day-header" onclick="const b=this.nextElementSibling; const a=this.querySelector('.acc-arrow'); if(b.style.display==='none'){b.style.display='block';a.textContent='▼';}else{b.style.display='none';a.textContent='▶';}">
-              <div class="day-title"><span class="acc-arrow">${isOpen ? "▼" : "▶"}</span> &nbsp; ${formatDateTitle(dt)}</div>
+              <div class="day-title"><span class="acc-arrow">▶</span> &nbsp; ${formatDateTitle(dt)}</div>
               <div class="day-count">${hourKeys.length}件</div>
             </div>
-            <div class="table-scroll" style="display:${isOpen ? "block" : "none"};">
+            <div class="table-scroll" style="display:none;">
               <table>
                 <thead>
                   <tr>
@@ -359,7 +365,7 @@
 
     function exportCSV() {
       const matchedDates = Object.keys(allHistory)
-        .filter(dt => dt.startsWith(currentPeriod))
+        .filter(dt => dt.startsWith(currentYm + "-"))
         .sort();
       const headers = [
         "日付", "時間",
@@ -405,7 +411,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `yodogawa_history_${currentPeriod || "all"}.csv`;
+      a.download = `yodogawa_history_${currentYm || "all"}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -413,28 +419,29 @@
     async function initHistory() {
       try {
         const res = await fetch("./history.json?t=" + Date.now());
-        if (!res.ok) return;
-        allHistory = await res.json();
-        const dates = Object.keys(allHistory).sort().reverse();
-        const periods = getPeriods(dates);
-        const listEl = document.getElementById("period-list");
-
-        if (listEl && periods.length > 0) {
-          listEl.innerHTML = periods.map(p =>
-            `<button class="period-btn" data-key="${p.key}">${p.label}</button>`
-          ).join("");
-
-          listEl.querySelectorAll(".period-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-              renderPeriod(btn.dataset.key, btn.textContent);
-            });
-          });
-
-          renderPeriod(periods[0].key, periods[0].label);
+        if (res.ok) {
+          allHistory = await res.json();
         }
       } catch (e) {
         console.error("history.json load error:", e);
       }
+
+      const yearSelect = document.getElementById("select-year");
+      const monthSelect = document.getElementById("select-month");
+
+      populateYearOptions();
+      populateMonthOptions(yearSelect.value, null);
+      renderMonthData(monthSelect.value);
+
+      yearSelect.addEventListener("change", () => {
+        const prevMonthPart = monthSelect.value.split("-")[1];
+        populateMonthOptions(yearSelect.value, prevMonthPart);
+        renderMonthData(monthSelect.value);
+      });
+
+      monthSelect.addEventListener("change", () => {
+        renderMonthData(monthSelect.value);
+      });
     }
 
     document.getElementById("btn-export-csv").addEventListener("click", exportCSV);
