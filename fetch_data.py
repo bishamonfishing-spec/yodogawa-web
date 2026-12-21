@@ -131,84 +131,104 @@ base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
 referer_wq = "https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obsCd=00003"
 
 # ==============================================================================
-# 1. 国交省 river.go.jp のページ構造＆JSバンドル解析 + テレメトリー直取り
+# 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー (tmlist/qwtr/.../2206800600003.json)
 # ==============================================================================
-for page_url in [
-    referer_wq,
-    "https://www.river.go.jp/kawabou/pcfull/tm?ofcCd=22068&itmkndCd=006&obsCd=00003",
-    "https://www.river.go.jp/kawabou/pc/index.html",
-]:
-    try:
-        html_raw = fetch_text(page_url)
-        print(f"[PAGE OK] {page_url} len={len(html_raw)}")
-        scripts = re.findall(r'src=["\']?([^"\'\s>]+\.js[^"\'\s>]*)', html_raw, re.I)
-        print("[SCRIPTS]", scripts)
-        for sp in scripts:
-            if sp.startswith("http"):
-                s_url = sp
-            elif sp.startswith("/"):
-                s_url = "https://www.river.go.jp" + sp
-            else:
-                base_dir = page_url.split("?")[0].rsplit("/", 1)[0]
-                s_url = f"{base_dir}/{sp}"
-            try:
-                js_body = fetch_text(s_url, referer=page_url)
-                hits = re.findall(r'(?:tmlist|file/files)/[a-zA-Z0-9_/\-\$\{\}\+\'\"\.]+', js_body)
-                if hits:
-                    uniq = sorted(list(set(hits)))
-                    print(f"[JS HITS in {sp}]", uniq[:30])
-            except Exception as e:
-                print(f"[JS ERR {sp}]", e)
-        if scripts:
-            break
-    except Exception as e:
-        print(f"[PAGE ERR {page_url}]", e)
-
-# 天ケ瀬ダム(2206700700001.json)が成功している tmlist 配下の全サブディレクトリ候補を探索
-# ※ itmkndCd=006 (水質) のフォルダ名は wq / wqual / qual / waterqual / wqinfo 等
-wq_folders = [
-    "wq", "wqual", "qual", "waterqual", "waterQual", "wqList", "tmlist_wq",
-    "obs/wq", "obs/wqual", "data/wq", "data/wqual"
-]
-wq_codes = ["2206800600003", "2206800003", "00003"]
-check_times = [now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=h) for h in range(4)]
-check_times += [base - timedelta(minutes=m * 10) for m in range(6)]
-
 wq_found = False
+check_times = [now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=h) for h in range(5)]
+for m in range(18):
+    dt = base - timedelta(minutes=m * 10)
+    if dt not in check_times:
+        check_times.append(dt)
+
 for dt in check_times:
     ymd = dt.strftime("%Y%m%d")
     hm = dt.strftime("%H%M")
-    for fld in wq_folders:
-        for code in wq_codes:
-            url = f"https://www.river.go.jp/kawabou/file/files/tmlist/{fld}/{ymd}/{hm}/{code}.json"
-            try:
-                txt = fetch_text(url, referer=referer_wq)
-                obj = json.loads(txt)
-                print(f"[WQ HIT!] {url} ->", json.dumps(obj, ensure_ascii=False)[:600])
-                for d in walk_items(obj):
-                    for k, v in d.items():
-                        kl = k.lower()
-                        fv = parse_float(v)
-                        if fv is None:
-                            continue
-                        if any(x in kl for x in ["temp", "suion", "wtr"]):
-                            data["hirakataWaterTemp"] = f"{fv:.1f}°C"
-                        elif any(x in kl for x in ["turb", "dakudo"]):
-                            data["hirakataTurbidity"] = f"{fv:.1f}度"
-                        elif kl in ("do", "doval", "youzon") or "dissolved" in kl:
-                            data["hirakataDO"] = f"{fv:.1f}mg/L"
-                data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
-                wq_found = True
-                break
-            except Exception:
+    url = f"https://www.river.go.jp/kawabou/file/files/tmlist/qwtr/{ymd}/{hm}/2206800600003.json"
+    try:
+        txt = fetch_text(url, referer=referer_wq)
+        obj = json.loads(txt)
+        print(f"[QWTR HIT] {dt.strftime('%Y/%m/%d %H:%M')}:", json.dumps(obj, ensure_ascii=False))
+
+        obs = obj.get("obsValue", obj)
+        wt = None
+        do_val = None
+        tb = None
+
+        # キー名で直接取得を試行
+        for k, v in (obs.items() if isinstance(obs, dict) else []):
+            kl = k.lower()
+            fv = parse_float(v)
+            if fv is None:
                 continue
-        if wq_found:
-            break
-    if wq_found:
+            if any(x in kl for x in ["temp", "suion", "wtr"]):
+                wt = fv
+            elif kl in ("do", "doval", "youzon") or "dissolved" in kl:
+                do_val = fv
+            elif any(x in kl for x in ["turb", "dakudo"]):
+                tb = fv
+
+        # もしリスト形式（obsValues / valList 等）で入っている場合の対応
+        if wt is None and isinstance(obs, dict):
+            for list_key in ["obsValues", "values", "data", "valList"]:
+                arr = obs.get(list_key)
+                if isinstance(arr, list) and len(arr) >= 5:
+                    wt = parse_float(arr[0])
+                    do_val = parse_float(arr[2])
+                    tb = parse_float(arr[4])
+                    break
+
+        if wt is not None:
+            data["hirakataWaterTemp"] = f"{wt:.1f}°C"
+        if do_val is not None:
+            data["hirakataDO"] = f"{do_val:.1f}mg/L"
+        if tb is not None:
+            data["hirakataTurbidity"] = f"{tb:.1f}度"
+
+        # JSON内に観測時刻文字列があればそれを採用、なければファイル時刻を採用
+        obs_time = obj.get("obsTime") or obj.get("time") or dt.strftime("%m/%d %H:%M")
+        if isinstance(obs_time, str) and len(obs_time) >= 16 and "-" in obs_time:
+            data["hirakataUpdatedAt"] = f"{obs_time[5:7]}/{obs_time[8:10]} {obs_time[11:16]}"
+        elif isinstance(obs_time, str) and "/" in obs_time and len(obs_time) >= 16:
+            data["hirakataUpdatedAt"] = f"{obs_time[5:10]} {obs_time[11:16]}"
+        else:
+            data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
+
+        wq_found = True
+        break
+    except Exception:
+        continue
+
+# ==============================================================================
+# 2. 国交省 river.go.jp 枚方水位テレメトリー (tmlist/stg/...)
+# ==============================================================================
+for obs_code in ["2206800100003", "2206800100001", "2206800100002", "2206800100004"]:
+    stg_found = False
+    for i in range(7):
+        dt = base - timedelta(minutes=i * 10)
+        url = f"https://www.river.go.jp/kawabou/file/files/tmlist/stg/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{obs_code}.json"
+        try:
+            txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
+            obj = json.loads(txt)
+            obs = obj.get("obsValue", obj)
+            wl = None
+            if isinstance(obs, dict):
+                for k, v in obs.items():
+                    if any(x in k.lower() for x in ["level", "wl", "suii", "stg", "val"]):
+                        fv = parse_float(v)
+                        if fv is not None and -10.0 < fv < 30.0:
+                            wl = fv
+                            break
+            if wl is not None:
+                data["hirakataLevel"] = f"{wl:.2f}"
+                stg_found = True
+                break
+        except Exception:
+            continue
+    if stg_found:
         break
 
 # ==============================================================================
-# 2. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 (hydrology.xml)
+# 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 (hydrology.xml)
 # ==============================================================================
 try:
     xml = fetch_text("https://www.kkr.mlit.go.jp/biwako/hydrology.xml")
@@ -222,7 +242,7 @@ except Exception as e:
     print("setagawa error:", e)
 
 # ==============================================================================
-# 3. 国交省 river.go.jp 天ケ瀬ダム 放流量 (2206700700001)
+# 4. 国交省 river.go.jp 天ケ瀬ダム 放流量 (2206700700001)
 # ==============================================================================
 for i in range(7):
     dt = base - timedelta(minutes=i * 10)
@@ -238,7 +258,7 @@ for i in range(7):
         continue
 
 # ==============================================================================
-# 4. 天候・気温・降水%・降水量・風向き・気圧（Open-Meteo）
+# 5. 天候・気温・降水%・降水量・風向き・気圧（Open-Meteo）
 # ==============================================================================
 try:
     om_url = "https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_direction_10m,wind_speed_10m,pressure_msl&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=1"
@@ -270,7 +290,7 @@ except Exception as e:
     print("open-meteo error:", e)
 
 # ==============================================================================
-# 5. 気象状況（気象庁 JMA）
+# 6. 気象状況（気象庁 JMA）
 # ==============================================================================
 try:
     red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "大気の状態が不安定", "大気が非常に不安定", "雷雲", "雷を伴", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
@@ -296,7 +316,7 @@ except Exception as e:
     print("jma error:", e)
 
 # ==============================================================================
-# 6. 最新 data.json ＆ history.json 保存
+# 7. 最新 data.json ＆ history.json 保存
 # ==============================================================================
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
