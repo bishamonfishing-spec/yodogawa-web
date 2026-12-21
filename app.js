@@ -22,8 +22,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const ship = document.getElementById("ship-icon");
     if (!ship) return;
     const mins = now.getHours() * 60 + now.getMinutes();
-    const start = 9 * 60 + 30;  // 9:30
-    const end = 13 * 60;        // 13:00
+    const start = 9 * 60 + 30;
+    const end = 13 * 60;
     let pct = 0;
     if (mins <= start) pct = 5;
     else if (mins >= end) pct = 95;
@@ -99,6 +99,212 @@ document.addEventListener("DOMContentLoaded", () => {
     return `${dirs[idx]}${arrows[idx]}${spd.toFixed(1)}m/s`;
   }
 
+  // ===== 淀川河川公園 園内駐車場あり地区（緯度経度＆開園時間ルール） =====
+  const PARKING_DISTRICTS = [
+    { name: "大山崎", lat: 34.8926, lon: 135.6897, wkOpen: 9, weOpen: 9 },
+    { name: "島本", lat: 34.8772, lon: 135.6761, wkOpen: 9, weOpen: 9 },
+    { name: "大塚", lat: 34.8550, lon: 135.6578, wkOpen: 7, weOpen: 7 },
+    { name: "背割堤", lat: 34.8942, lon: 135.6939, wkOpen: 9, weOpen: 9, yearEndClosed: true },
+    { name: "枚方 上流駐車場", lat: 34.8211, lon: 135.6472, wkOpen: null, weOpen: 9 },
+    { name: "枚方 下流", lat: 34.8122, lon: 135.6394, wkOpen: 7, weOpen: 7 },
+    { name: "三矢", lat: 34.8086, lon: 135.6358, wkOpen: 9, weOpen: 9 },
+    { name: "三島江", lat: 34.8228, lon: 135.6344, wkOpen: 9, weOpen: 9 },
+    { name: "鳥飼上", lat: 34.7964, lon: 135.6058, wkOpen: 9, weOpen: 9 },
+    { name: "太間", lat: 34.7872, lon: 135.6114, wkOpen: 7, weOpen: 7 },
+    { name: "鳥飼下", lat: 34.7775, lon: 135.5881, wkOpen: 9, weOpen: 9 },
+    { name: "鳥飼西", lat: 34.7647, lon: 135.5739, wkOpen: 9, weOpen: 9 },
+    { name: "一津屋野草", lat: 34.7561, lon: 135.5653, wkOpen: 9, weOpen: 9 },
+    { name: "仁和寺野草", lat: 34.7717, lon: 135.5889, wkOpen: 9, weOpen: 7 },
+    { name: "佐太西", lat: 34.7603, lon: 135.5786, wkOpen: 9, weOpen: 7 },
+    { name: "大日", lat: 34.7511, lon: 135.5681, wkOpen: 9, weOpen: 7 },
+    { name: "八雲", lat: 34.7458, lon: 135.5614, wkOpen: 9, weOpen: 9 },
+    { name: "豊里", lat: 34.7392, lon: 135.5419, wkOpen: 9, weOpen: 9 },
+    { name: "西中島", lat: 34.7219, lon: 135.4981, wkOpen: 9, weOpen: 9 },
+    { name: "太子橋", lat: 34.7336, lon: 135.5453, wkOpen: 9, weOpen: 9 },
+    { name: "赤川", lat: 34.7239, lon: 135.5297, wkOpen: 9, weOpen: 9 }
+  ];
+
+  let gpsActive = false;
+  let gpsWatchId = null;
+  let selectedPark = null;
+  let alertedTodayKey = "";
+
+  function calcDistanceKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function getCloseHourForDate(now) {
+    // 5/17〜8/16は原則19:00閉園、それ以外は17:00閉園
+    const md = (now.getMonth() + 1) * 100 + now.getDate();
+    if (md >= 517 && md <= 816) return 19;
+    return 17;
+  }
+
+  function playAlertBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.25, 0.5].forEach(delay => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + 0.2);
+      });
+    } catch (e) {}
+  }
+
+  function updateParkCountdown() {
+    const nameEl = document.getElementById("nearest-park-name");
+    const cdEl = document.getElementById("park-countdown");
+    const remainWrap = cdEl ? cdEl.parentElement : null;
+    if (!nameEl || !cdEl) return;
+
+    if (!gpsActive || !selectedPark) {
+      nameEl.textContent = "未取得";
+      cdEl.textContent = "-- : -- : --";
+      if (remainWrap) remainWrap.classList.remove("danger");
+      return;
+    }
+
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+    const md = (now.getMonth() + 1) * 100 + now.getDate();
+
+    nameEl.textContent = selectedPark.name;
+
+    // 12/29〜1/3の年末年始休園チェック
+    if (selectedPark.yearEndClosed && (md >= 1229 || md <= 103)) {
+      cdEl.textContent = "本日休園";
+      if (remainWrap) remainWrap.classList.add("danger");
+      return;
+    }
+
+    // 枚方上流駐車場の平日閉鎖チェック
+    const openHour = isWeekend ? selectedPark.weOpen : selectedPark.wkOpen;
+    if (openHour === null) {
+      cdEl.textContent = "平日閉鎖";
+      if (remainWrap) remainWrap.classList.add("danger");
+      return;
+    }
+
+    const closeHour = getCloseHourForDate(now);
+    const closeTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), closeHour, 0, 0);
+    const diffMs = closeTime.getTime() - now.getTime();
+
+    if (diffMs <= 0) {
+      cdEl.textContent = "00 : 00 : 00 (閉園)";
+      if (remainWrap) remainWrap.classList.add("danger");
+      return;
+    }
+
+    const totalSec = Math.floor(diffMs / 1000);
+    const hh = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+    const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+    const ss = String(totalSec % 60).padStart(2, "0");
+    cdEl.textContent = `${hh} : ${mm} : ${ss}`;
+
+    // 残り30分（1800秒）以下で警告表示＆アラート通知
+    if (totalSec <= 1800) {
+      if (remainWrap) remainWrap.classList.add("danger");
+      const todayKey = `${now.toDateString()}_${selectedPark.name}`;
+      if (alertedTodayKey !== todayKey) {
+        alertedTodayKey = todayKey;
+        playAlertBeep();
+        setTimeout(() => {
+          alert(`【駐車場閉園アラート】\n最寄りの「${selectedPark.name}」駐車場の閉園時間（${closeHour}:00）まで残り30分を切りました！\nお早めにお車へお戻りください。`);
+        }, 100);
+      }
+    } else {
+      if (remainWrap) remainWrap.classList.remove("danger");
+    }
+  }
+
+  function toggleGPS(e) {
+    e.stopPropagation();
+    const btn = document.getElementById("btn-gps-toggle");
+    const subEl = document.getElementById("park-sub-info");
+
+    if (gpsActive) {
+      gpsActive = false;
+      selectedPark = null;
+      if (gpsWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+      if (btn) {
+        btn.textContent = "GPS OFF";
+        btn.classList.remove("active");
+      }
+      if (subEl) subEl.textContent = "タップで一覧表へ ／ GPS ONで最寄り駐車場を自動監視";
+      updateParkCountdown();
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      alert("このブラウザはGPS位置情報に対応していません。");
+      return;
+    }
+
+    gpsActive = true;
+    if (btn) {
+      btn.textContent = "GPS ON";
+      btn.classList.add("active");
+    }
+    if (subEl) subEl.textContent = "現在地から最寄り駐車場を検索中...";
+
+    gpsWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        let nearest = null;
+        let minDist = Infinity;
+        PARKING_DISTRICTS.forEach(p => {
+          const d = calcDistanceKm(latitude, longitude, p.lat, p.lon);
+          if (d < minDist) {
+            minDist = d;
+            nearest = p;
+          }
+        });
+        if (nearest) {
+          selectedPark = nearest;
+          const now = new Date();
+          const closeH = getCloseHourForDate(now);
+          if (subEl) {
+            subEl.textContent = `最寄り駐車場: ${nearest.name}（約${minDist.toFixed(1)}km / ${closeH}:00閉園）`;
+          }
+          updateParkCountdown();
+        }
+      },
+      (err) => {
+        if (subEl) subEl.textContent = "GPS取得エラー（位置情報の許可を確認してください）";
+      },
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 }
+    );
+  }
+
+  const parkCard = document.getElementById("park-box-card");
+  if (parkCard) {
+    parkCard.addEventListener("click", () => {
+      window.open("./parks.html", "_blank", "noopener,noreferrer");
+    });
+  }
+  const gpsBtn = document.getElementById("btn-gps-toggle");
+  if (gpsBtn) {
+    gpsBtn.addEventListener("click", toggleGPS);
+  }
+
+  setInterval(updateParkCountdown, 1000);
+
   async function loadWidgetData() {
     try {
       const res = await fetch("./data.json?t=" + Date.now());
@@ -139,7 +345,6 @@ document.addEventListener("DOMContentLoaded", () => {
         set("hirakata-updated", d.hirakataUpdatedAt);
         set("weather-status", d.weatherStatus);
 
-        // 履歴から1時間前の水位と比較して矢印表示
         try {
           const hRes = await fetch("./history.json?t=" + Date.now());
           if (hRes.ok) {
@@ -163,7 +368,6 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("data.json load error:", e);
     }
 
-    // 時間別天気テーブル＆気圧変化量の取得（Open-Meteo）
     try {
       const omUrl = "https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_direction_10m,wind_speed_10m,pressure_msl&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2";
       const omRes = await fetch(omUrl);
@@ -179,7 +383,6 @@ document.addEventListener("DOMContentLoaded", () => {
           let curIdx = h.time.indexOf(curPrefix);
           if (curIdx < 0) curIdx = 0;
 
-          // 3時間前との気圧差
           if (curIdx >= 3 && h.pressure_msl) {
             const diff = h.pressure_msl[curIdx] - h.pressure_msl[curIdx - 3];
             const sign = diff >= 0 ? `↑ +${diff.toFixed(1)}` : `↓ ${diff.toFixed(1)}`;
@@ -211,7 +414,6 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Open-Meteo error:", e);
     }
 
-    // 気象庁 概況取得
     try {
       const jmaRes = await fetch("https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json");
       if (jmaRes.ok) {
@@ -226,7 +428,6 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (e) {}
   }
 
-  // 気象解説パネル開閉
   const wToggle = document.getElementById("weather-box-toggle");
   const wPanel = document.getElementById("weather-detail-panel");
   if (wToggle && wPanel) {
