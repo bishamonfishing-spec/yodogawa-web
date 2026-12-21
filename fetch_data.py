@@ -112,7 +112,10 @@ data = {
     "rain": "--",
     "wind": "--",
     "setagawaFlow": "--.--",
+    "biwakoLevel": "--",
     "amagaseFlow": "--.--",
+    "amagaseStorage": "--.--%【---- (20000 x 10³m³)】",
+    "amagaseInflow": "--.--",
     "hirakataLevel": "--.--",
     "hirakataWaterTemp": "--°C",
     "hirakataTurbidity": "--度",
@@ -157,15 +160,12 @@ for dt in check_times:
             data["hirakataUpdatedAt"] = f"{obs_time[5:10]} {obs_time[11:16]}"
         else:
             data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
-
-        print(f"[QWTR OK] {data['hirakataUpdatedAt']} 水温={data['hirakataWaterTemp']} 濁度={data['hirakataTurbidity']} DO={data['hirakataDO']}")
         break
     except Exception:
         continue
 
 # ==============================================================================
 # 2. 国交省 淀川河川事務所 枚方水位 (https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html)
-#    ※ 表は古い時刻→新しい時刻の順で並んでいるため、全ペアを抽出して「最後の最新値」を採用
 # ==============================================================================
 suii_url = "https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html"
 try:
@@ -174,33 +174,41 @@ try:
     body_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", no_script)).strip()
 
     sub = body_text[body_text.find("時間毎"):] if "時間毎" in body_text else body_text
-    # 「HH:MM -3.65」の全出現を抽出し、最後の有効値（最新時刻）を取得
     pairs = re.findall(r"(\d{1,2}:\d{2})\s+([+-]?\d+\.\d{2})", sub)
     valid_pairs = [(t_str, float(w_str)) for t_str, w_str in pairs if -10.0 <= float(w_str) <= 20.0]
 
     if valid_pairs:
-        latest_t, latest_wl = valid_pairs[-1]
+        _, latest_wl = valid_pairs[-1]
         data["hirakataLevel"] = f"{latest_wl:.2f}"
-        print(f"[SUII OK] latest={latest_t} hirakataLevel={data['hirakataLevel']} (total {len(valid_pairs)} rows)")
 except Exception as e:
     print("[SUII ERR]", e)
 
 # ==============================================================================
-# 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 (hydrology.xml)
+# 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 ＋ 琵琶湖水位 (hydrology.xml)
 # ==============================================================================
 try:
     xml = fetch_text("https://www.kkr.mlit.go.jp/biwako/hydrology.xml")
-    m = re.search(r"<[^>]*?(?:flow|discharge|weir|hou|ryu|outflow|seta)[^>]*?>\s*([0-9]+(?:\.[0-9]+)?)", xml, re.I)
-    if not m:
+    m_flow = re.search(r"<[^>]*?(?:flow|discharge|weir|hou|ryu|outflow|seta)[^>]*?>\s*([0-9]+(?:\.[0-9]+)?)", xml, re.I)
+    if not m_flow:
         plain = re.sub(r"<[^>]+>", " ", xml)
-        m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(?:m3/s|m³/s|m)", plain, re.I)
-    if m:
-        data["setagawaFlow"] = m.group(1)
+        m_flow = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(?:m3/s|m³/s|m)", plain, re.I)
+    if m_flow:
+        data["setagawaFlow"] = m_flow.group(1)
+
+    # 琵琶湖水位（cm または m表記からcm換算）
+    m_lvl = re.search(r"<[^>]*?(?:biwako|lake|level|suii|wl)[^>]*?>\s*([+-]?[0-9]+(?:\.[0-9]+)?)", xml, re.I)
+    if m_lvl:
+        lv = float(m_lvl.group(1))
+        # -3.0〜+3.0 の場合はメートル表記とみなしてcmに変換
+        if -3.0 <= lv <= 3.0 and "." in m_lvl.group(1):
+            data["biwakoLevel"] = f"{round(lv * 100)}"
+        else:
+            data["biwakoLevel"] = f"{round(lv)}"
 except Exception as e:
-    print("setagawa error:", e)
+    print("setagawa/biwako error:", e)
 
 # ==============================================================================
-# 4. 国交省 river.go.jp 天ケ瀬ダム 放流量 (2206700700001)
+# 4. 国交省 river.go.jp 天ケ瀬ダム 放流量・貯水量・流入量 (2206700700001)
 # ==============================================================================
 for i in range(7):
     dt = base - timedelta(minutes=i * 10)
@@ -208,9 +216,29 @@ for i in range(7):
     try:
         txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
         obj = json.loads(txt)
-        val = obj.get("obsValue", {}).get("allDisch")
-        if val is not None:
-            data["amagaseFlow"] = f"{float(val):.2f}"
+        obs = obj.get("obsValue", {})
+        disch = parse_float(obs.get("allDisch"))
+        inflow = parse_float(obs.get("allInflow"))
+        stor = parse_float(obs.get("storVol") or obs.get("curStor"))
+        rate = parse_float(obs.get("storRate") or obs.get("effStorRate"))
+
+        if disch is not None:
+            data["amagaseFlow"] = f"{disch:.2f}"
+        if inflow is not None:
+            data["amagaseInflow"] = f"{inflow:.2f}"
+
+        # 貯水量表示: 47.48%【9630 (20000 x 10³m³)】
+        cap = 20000
+        if stor is not None and rate is not None:
+            data["amagaseStorage"] = f"{rate:.2f}%【{round(stor)} ({cap} x 10³m³)】"
+        elif stor is not None:
+            calc_rate = (stor / cap) * 100.0
+            data["amagaseStorage"] = f"{calc_rate:.2f}%【{round(stor)} ({cap} x 10³m³)】"
+        elif rate is not None:
+            calc_stor = round(cap * (rate / 100.0))
+            data["amagaseStorage"] = f"{rate:.2f}%【{calc_stor} ({cap} x 10³m³)】"
+
+        if disch is not None:
             break
     except Exception:
         continue
@@ -305,7 +333,10 @@ history[date_key][hour_key] = {
     "rain": data["rain"],
     "wind": data["wind"],
     "setagawaFlow": data["setagawaFlow"],
+    "biwakoLevel": data["biwakoLevel"],
     "amagaseFlow": data["amagaseFlow"],
+    "amagaseStorage": data["amagaseStorage"],
+    "amagaseInflow": data["amagaseInflow"],
     "hirakataLevel": data["hirakataLevel"],
     "hirakataWaterTemp": data["hirakataWaterTemp"],
     "hirakataTurbidity": data["hirakataTurbidity"],
