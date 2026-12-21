@@ -14,7 +14,7 @@ body {
 
 .widget-panel {
   width: 100%;
-  max-width: 780px;
+  max-width: 820px;
   background-color: #1c1d1a;
   border-radius: 18px;
   padding: 20px 24px 24px 24px;
@@ -77,7 +77,7 @@ body {
   justify-content: space-between;
   align-items: stretch;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .w-dam-box {
@@ -118,38 +118,29 @@ body {
   white-space: nowrap;
 }
 
-/* 潮・月・気圧 */
-.w-astro-block {
-  margin-bottom: 12px;
-  line-height: 1.7;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.w-tide {
-  color: #22d3ee;
-}
-
-.w-moon {
-  color: #e5e7eb;
-}
-
-.w-pressure {
-  color: #facc15;
-}
-
 /* 中段左右2分割 */
 .w-mid-grid {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 18px;
+  gap: 16px;
   margin-bottom: 16px;
 }
 
 .w-hirakata-col {
-  flex: 1;
+  flex: 0.95;
 }
+
+.w-astro-block {
+  margin-bottom: 14px;
+  line-height: 1.7;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.w-tide { color: #22d3ee; }
+.w-moon { color: #e5e7eb; }
+.w-pressure { color: #facc15; }
 
 .w-hira-line {
   font-size: 19px;
@@ -166,13 +157,13 @@ body {
 .w-hira-bottom-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-top: 10px;
+  gap: 12px;
+  margin-top: 12px;
   flex-wrap: wrap;
 }
 
 .w-hira-sub {
-  font-size: 14px;
+  font-size: 13.5px;
   color: #9ca3af;
 }
 
@@ -193,15 +184,14 @@ body {
   background: rgba(20, 184, 166, 0.3);
 }
 
-/* 「抜粋元」ボタン（白背景・黒文字） */
 .w-btn-source {
   display: inline-block;
-  padding: 8px 20px;
+  padding: 8px 18px;
   border-radius: 2px;
   border: 1px solid #ffffff;
   background-color: #ffffff;
   color: #111827;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
@@ -212,9 +202,9 @@ body {
   background-color: #e5e7eb;
 }
 
-/* 右側ボックス（浚渫船・気象状況） */
+/* 右側ボックス（河川敷公園・浚渫船・気象状況） */
 .w-right-boxes {
-  flex: 1.05;
+  flex: 1.1;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -243,6 +233,65 @@ body {
   margin-bottom: 8px;
 }
 
+/* 各河川敷公園 営業時間ボックス */
+.w-park-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.w-btn-gps {
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid #6b7280;
+  background: #374151;
+  color: #e5e7eb;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.w-btn-gps.active {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.22);
+  color: #4ade80;
+}
+
+.w-park-status-line {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.w-park-remain {
+  color: #facc15;
+  font-variant-numeric: tabular-nums;
+}
+
+.w-park-remain.danger {
+  color: #ef4444;
+  animation: blinkWarn 1s infinite;
+}
+
+@keyframes blinkWarn {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.w-park-sub-note {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 5px;
+}
+
+/* 浚渫船 */
 .w-ship-track {
   position: relative;
   height: 22px;
@@ -361,19 +410,11 @@ body {
   color: #ffffff;
 }
 
-@media (max-width: 640px) {
-  body {
-    padding: 8px;
-  }
-  .widget-panel {
-    padding: 14px;
-  }
-  .w-title-yellow {
-    font-size: 20px;
-  }
-  .w-clock, .w-updated {
-    font-size: 13px;
-  }
+@media (max-width: 680px) {
+  body { padding: 8px; }
+  .widget-panel { padding: 14px; }
+  .w-title-yellow { font-size: 20px; }
+  .w-clock, .w-updated { font-size: 13px; }
   .w-dam-boxes, .w-mid-grid {
     flex-direction: column;
     gap: 10px;
