@@ -228,8 +228,8 @@
       const ymSet = new Set();
       const ySet = new Set();
       dates.forEach(dt => {
-        ymSet.add(dt.slice(0, 7)); // YYYY-MM
-        ySet.add(dt.slice(0, 4));  // YYYY
+        ymSet.add(dt.slice(0, 7));
+        ySet.add(dt.slice(0, 4));
       });
       const list = [];
       Array.from(ymSet).sort().reverse().forEach(ym => {
@@ -275,27 +275,32 @@
         let rowsHtml = "";
         hourKeys.forEach(hk => {
           const r = hoursObj[hk] || {};
-          // 列順とキー名を1対1で厳密に固定マッピング
-          const setagawa = r.setagawaFlow ?? "--.--";
-          const amagase  = r.amagaseFlow ?? "--.--";
-          const hLevel   = r.hirakataLevel ?? "--.--";
-          const hTemp    = r.hirakataWaterTemp ?? "--°C";
-          const hTurb    = r.hirakataTurbidity ?? "--度";
-          const hDO      = r.hirakataDO ?? "--mg/L";
-          const tide     = r.tide ?? "--";
-          const moon     = r.moon ?? "--";
-          const press    = r.pressure ?? "----hPa";
-          const wStatus  = r.weatherStatus ?? "--";
-          const weather  = r.weather ?? "--";
-          const temp     = r.temp ?? "--";
-          const pop      = r.pop ?? "--";
-          const rain     = r.rain ?? "--";
-          const wind     = r.wind ?? "--";
+          const setagawa   = r.setagawaFlow ?? "--.--";
+          const biwako     = (r.biwakoLevel !== undefined && r.biwakoLevel !== null && r.biwakoLevel !== "--") ? `${r.biwakoLevel} cm` : "-- cm";
+          const damStorage = r.amagaseStorage ?? "--.--%【---- (20000 x 10³m³)】";
+          const damFlow    = r.amagaseFlow ?? "--.--";
+          const damInflow  = r.amagaseInflow ?? "--.--";
+          const hLevel     = r.hirakataLevel ?? "--.--";
+          const hTemp      = r.hirakataWaterTemp ?? "--°C";
+          const hTurb      = r.hirakataTurbidity ?? "--度";
+          const hDO        = r.hirakataDO ?? "--mg/L";
+          const tide       = r.tide ?? "--";
+          const moon       = r.moon ?? "--";
+          const press      = r.pressure ?? "----hPa";
+          const wStatus    = r.weatherStatus ?? "--";
+          const weather    = r.weather ?? "--";
+          const temp       = r.temp ?? "--";
+          const pop        = r.pop ?? "--";
+          const rain       = r.rain ?? "--";
+          const wind       = r.wind ?? "--";
 
           rowsHtml += `<tr>
             <td>${formatAmPmHour(hk)}</td>
             <td>${setagawa}</td>
-            <td>${amagase}</td>
+            <td>${biwako}</td>
+            <td>${damStorage}</td>
+            <td>${damFlow}</td>
+            <td>${damInflow}</td>
             <td>${hLevel}</td>
             <td>${hTemp}</td>
             <td>${hTurb}</td>
@@ -324,7 +329,10 @@
                   <tr>
                     <th>日付 / 時間</th>
                     <th>瀬田川洗堰<br>全放流量</th>
-                    <th>天ケ瀬ダム<br>全放流量</th>
+                    <th>琵琶湖<br>水位</th>
+                    <th>天ケ瀬ダム<br>貯水率</th>
+                    <th>天ケ瀬ダム<br>放流量</th>
+                    <th>天ケ瀬ダム<br>流入量</th>
                     <th>枚方<br>水位</th>
                     <th>枚方<br>水温</th>
                     <th>枚方<br>濁度</th>
@@ -354,7 +362,9 @@
         .filter(dt => dt.startsWith(currentPeriod))
         .sort();
       const headers = [
-        "日付", "時間", "瀬田川洗堰全放流量", "天ケ瀬ダム全放流量",
+        "日付", "時間",
+        "瀬田川洗堰全放流量", "琵琶湖水位",
+        "天ケ瀬ダム貯水率", "天ケ瀬ダム放流量", "天ケ瀬ダム流入量",
         "枚方水位", "枚方水温", "枚方濁度", "枚方DO",
         "潮周り", "月齢", "気圧", "気象情報", "天候", "気温", "降水%", "降水量", "風"
       ];
@@ -364,11 +374,15 @@
         const hoursObj = allHistory[dt] || {};
         Object.keys(hoursObj).sort().forEach(hk => {
           const r = hoursObj[hk] || {};
+          const biwakoVal = (r.biwakoLevel !== undefined && r.biwakoLevel !== null && r.biwakoLevel !== "--") ? `${r.biwakoLevel} cm` : "";
           const row = [
             dt,
             hk,
             r.setagawaFlow ?? "",
+            biwakoVal,
+            r.amagaseStorage ?? "",
             r.amagaseFlow ?? "",
+            r.amagaseInflow ?? "",
             r.hirakataLevel ?? "",
             r.hirakataWaterTemp ?? "",
             r.hirakataTurbidity ?? "",
