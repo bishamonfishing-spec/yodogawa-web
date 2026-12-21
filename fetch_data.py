@@ -195,11 +195,9 @@ try:
     if m_flow:
         data["setagawaFlow"] = m_flow.group(1)
 
-    # 琵琶湖水位（cm または m表記からcm換算）
     m_lvl = re.search(r"<[^>]*?(?:biwako|lake|level|suii|wl)[^>]*?>\s*([+-]?[0-9]+(?:\.[0-9]+)?)", xml, re.I)
     if m_lvl:
         lv = float(m_lvl.group(1))
-        # -3.0〜+3.0 の場合はメートル表記とみなしてcmに変換
         if -3.0 <= lv <= 3.0 and "." in m_lvl.group(1):
             data["biwakoLevel"] = f"{round(lv * 100)}"
         else:
@@ -209,7 +207,11 @@ except Exception as e:
 
 # ==============================================================================
 # 4. 国交省 river.go.jp 天ケ瀬ダム 放流量・貯水量・流入量 (2206700700001)
+#    計算式: 現在の貯水量 ÷ 20000 × 100
 # ==============================================================================
+dam_stor = None
+dam_inflow = None
+
 for i in range(7):
     dt = base - timedelta(minutes=i * 10)
     url = f"https://www.river.go.jp/kawabou/file/files/tmlist/dam/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/2206700700001.json"
@@ -217,31 +219,69 @@ for i in range(7):
         txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
         obj = json.loads(txt)
         obs = obj.get("obsValue", {})
-        disch = parse_float(obs.get("allDisch"))
-        inflow = parse_float(obs.get("allInflow"))
-        stor = parse_float(obs.get("storVol") or obs.get("curStor"))
-        rate = parse_float(obs.get("storRate") or obs.get("effStorRate"))
+        print("[DAM OBS]", json.dumps(obs, ensure_ascii=False))
 
+        disch = parse_float(obs.get("allDisch"))
         if disch is not None:
             data["amagaseFlow"] = f"{disch:.2f}"
-        if inflow is not None:
-            data["amagaseInflow"] = f"{inflow:.2f}"
 
-        # 貯水量表示: 47.48%【9630 (20000 x 10³m³)】
-        cap = 20000
-        if stor is not None and rate is not None:
-            data["amagaseStorage"] = f"{rate:.2f}%【{round(stor)} ({cap} x 10³m³)】"
-        elif stor is not None:
-            calc_rate = (stor / cap) * 100.0
-            data["amagaseStorage"] = f"{calc_rate:.2f}%【{round(stor)} ({cap} x 10³m³)】"
-        elif rate is not None:
-            calc_stor = round(cap * (rate / 100.0))
-            data["amagaseStorage"] = f"{rate:.2f}%【{calc_stor} ({cap} x 10³m³)】"
+        # 流入量キー候補を総当たり探索（inflow / allInflw / inflw / totalInflow 等）
+        for k, v in obs.items():
+            kl = k.lower()
+            if "ccd" in kl or "ovcd" in kl:
+                continue
+            if "inflw" in kl or "inflow" in kl:
+                fv = parse_float(v)
+                if fv is not None:
+                    dam_inflow = fv
+                    break
+
+        # 貯水量キー候補を総当たり探索（storVol / curStor / stor / wtrVol / chosui 等）
+        for k, v in obs.items():
+            kl = k.lower()
+            if "ccd" in kl or "ovcd" in kl or "rate" in kl or "pct" in kl:
+                continue
+            if any(w in kl for w in ["stor", "vol", "chosui", "cap"]):
+                fv = parse_float(v)
+                if fv is not None and fv > 100:  # 貯水量(10³m³)は数千〜20000の値
+                    dam_stor = fv
+                    break
 
         if disch is not None:
             break
     except Exception:
         continue
+
+# もし 10分テレメトリー側に正時の貯水量/流入量が入っていない場合は水文水質DB (1368060475060) から補完
+if dam_stor is None or dam_inflow is None:
+    try:
+        db_url = f"https://www1.river.go.jp/cgi-bin/DspDamData.exe?ID=1368060475060&KIND=1&PAGE=0"
+        db_html = fetch_text(db_url)
+        rows = re.findall(r"<tr[^>]*>(.*?)</tr>", db_html, re.I | re.S)
+        for row in reversed(rows):
+            cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, re.I | re.S)]
+            nums = [parse_float(c.replace(",", "")) for c in cells]
+            valid_nums = [x for x in nums if x is not None]
+            # 貯水量(1000〜25000)と流量(10〜2000)が含まれる最新行を検出
+            stors = [x for x in valid_nums if 1000 <= x <= 25000]
+            flows = [x for x in valid_nums if 1 <= x < 1000]
+            if stors and len(flows) >= 2:
+                if dam_stor is None:
+                    dam_stor = stors[0]
+                if dam_inflow is None:
+                    dam_inflow = flows[0]
+                print("[DAM DB HIT]", cells)
+                break
+    except Exception as e:
+        print("[DAM DB ERR]", e)
+
+if dam_inflow is not None:
+    data["amagaseInflow"] = f"{dam_inflow:.2f}"
+
+if dam_stor is not None:
+    stor_int = round(dam_stor)
+    pct = (dam_stor / 20000.0) * 100.0
+    data["amagaseStorage"] = f"{pct:.2f}%【{stor_int} (20000 x 10³m³)】"
 
 # ==============================================================================
 # 5. 天候・気温・降水%・降水量・風向き・気圧（Open-Meteo）
