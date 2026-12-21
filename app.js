@@ -11,28 +11,23 @@ function updateClockAndShip() {
   const d = now.getDate();
   const dow = DOW[now.getDay()];
   const hh = now.getHours();
-  const ampm = hh < 12 ? "AM" : "PM";
+  const ampm = hh < 12 ? "午前" : "午後";
   const mm = pad2(now.getMinutes());
   document.getElementById("clock").textContent = `${yy}年${m}月${d}日(${dow}) ${ampm}${pad2(hh)}:${mm}`;
 
+  // 浚渫船の位置（0〜6: 9:30=0, 10:30=3, 13:00=6）
   const mins = hh * 60 + now.getMinutes();
   let shipPos = 0;
-  let shipLabel = "出航前";
   if (mins <= 9 * 60 + 30) {
     shipPos = 0;
-    shipLabel = "9:30前 (位置 0/6)";
   } else if (mins < 10 * 60 + 30) {
     shipPos = Math.min(3, Math.max(0, Math.floor(((mins - 570) * 3.0) / 60.0)));
-    shipLabel = `移動中 (位置 ${shipPos}/6)`;
   } else if (mins < 13 * 60) {
     shipPos = Math.min(6, Math.max(3, 3 + Math.floor(((mins - 630) * 3.0) / 150.0)));
-    shipLabel = `移動中 (位置 ${shipPos}/6)`;
   } else {
     shipPos = 6;
-    shipLabel = "到達済み (位置 6/6)";
   }
   document.getElementById("ship-icon").style.left = `${(shipPos / 6) * 100}%`;
-  document.getElementById("ship-status").textContent = shipLabel;
 }
 
 async function fetchDirect(url) {
@@ -100,10 +95,10 @@ function calcTideText() {
   for (let i = 1; i <= 20; i++) {
     const d = new Date(today.getTime() + i * 86400000);
     if (tideNameByElongation(calcElongationDeg(d)) === "大潮") {
-      return `${todayTide} (大潮あと${i}日: ${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}))`;
+      return `潮: ${todayTide} (大潮あと${i}日: ${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}))`;
     }
   }
-  return todayTide;
+  return `潮: ${todayTide}`;
 }
 
 function calcMoonPhaseJDE(k) {
@@ -160,7 +155,7 @@ function calcMoonText() {
   const daysToFull = Math.round((nextFullDate - today) / 86400000);
   const daysToNew = Math.round((nextNewDate - today) / 86400000);
   const name = (age < 3.7 || age >= 25.8) ? "新月" : age < 11.1 ? "上弦" : age < 18.5 ? "満月" : "下弦";
-  return `${name} (満月あと${daysToFull}日:${nextFullDate.getMonth() + 1}/${nextFullDate.getDate()} / 新月あと${daysToNew}日:${nextNewDate.getMonth() + 1}/${nextNewDate.getDate()})`;
+  return `月: ${name} (満月あと${daysToFull}日:${nextFullDate.getMonth() + 1}/${nextFullDate.getDate()} / 新月あと${daysToNew}日:${nextNewDate.getMonth() + 1}/${nextNewDate.getDate()})`;
 }
 
 // === データ取得 ===
@@ -200,7 +195,7 @@ async function fetchJmaStatus() {
     overview = (obj.text || "").trim();
   } catch (_) {}
 
-  let statusText = "平常", color = "#CCCCCC";
+  let statusText = "平常", color = "#ffffff";
   if (typhoonFound) { statusText = `🌀 ${typhoonFound}`; color = "#FF5555"; }
   else if (overview) {
     const r = red.filter((k) => overview.includes(k));
@@ -215,7 +210,6 @@ async function fetchJmaStatus() {
   const badge = document.getElementById("weather-status");
   badge.textContent = statusText;
   badge.style.color = color;
-  badge.style.border = `1px solid ${color}`;
   document.getElementById("weather-impact").textContent = buildImpactText(statusText);
   document.getElementById("weather-reason").textContent = overview || "気象庁の天気概況を取得できませんでした。";
 }
@@ -238,7 +232,7 @@ async function fetchOpenMeteo() {
         const arrow = diff3 <= -2 ? "↘" : diff3 >= 2 ? "↗" : diff3 < -0.5 ? "↓" : diff3 > 0.5 ? "↑" : "→";
         diffStr = `${arrow}${diff3 > 0 ? "+" : ""}${diff3.toFixed(1)}`;
       }
-      document.getElementById("pressure-text").textContent = `${pNow.toFixed(0)}hPa (${diffStr})`;
+      document.getElementById("pressure-text").textContent = `気圧: ${pNow.toFixed(0)}hPa (${diffStr})`;
 
       const lines = [];
       let minFutureP = pNow, minFutureDate = "", minFutureDays = 0;
@@ -303,8 +297,7 @@ async function fetchOpenMeteo() {
         <td>${(h.temperature_2m[i] ?? 0).toFixed(1)}℃</td>
         <td>${h.precipitation_probability[i] ?? 0}%</td>
         <td>${(h.precipitation[i] ?? 0).toFixed(1)}mm</td>
-        <td>${getWindDirArrow(h.wind_direction_10m[i] ?? 0)} ${(h.wind_speed_10m[i] ?? 0).toFixed(1)}</td>
-        <td>${h.pressure_msl[i] != null ? h.pressure_msl[i].toFixed(0) : "--"}</td>
+        <td>${getWindDirArrow(h.wind_direction_10m[i] ?? 0)}${(h.wind_speed_10m[i] ?? 0).toFixed(1)}m/s</td>
       `;
       tbody.appendChild(tr);
     }
@@ -320,14 +313,51 @@ async function fetchHydroData() {
     document.getElementById("setagawa-flow").textContent = data.setagawaFlow || "--.--";
     document.getElementById("amagase-flow").textContent = data.amagaseFlow || "--.--";
     document.getElementById("hirakata-level").textContent = data.hirakataLevel || "--.--";
-    document.getElementById("hirakata-temp").textContent = data.hirakataWaterTemp || "--°C";
+    document.getElementById("hirakata-temp").textContent = (data.hirakataWaterTemp || "--°C").replace(/\s+/g, "");
     document.getElementById("hirakata-turb").textContent = data.hirakataTurbidity || "--度";
     document.getElementById("hirakata-do").textContent = data.hirakataDO || "--mg/L";
     document.getElementById("hirakata-updated").textContent = data.hirakataUpdatedAt || data.updatedAt || "--/-- --:--";
+    updateLevelArrow();
   } catch (_) {}
 }
 
-// === GitHub自動保存の過去データ履歴（日付別アコーディオン） ===
+// 履歴から直前の枚方水位と比べて ↑ ↓ → を表示する
+function updateLevelArrow() {
+  const curVal = parseFloat(document.getElementById("hirakata-level").textContent);
+  const arrowEl = document.getElementById("level-arrow");
+  if (isNaN(curVal)) {
+    arrowEl.textContent = "";
+    return;
+  }
+
+  const dates = Object.keys(cachedHistory).sort().reverse();
+  const recentLevels = [];
+  for (const d of dates) {
+    const hours = Object.keys(cachedHistory[d] || {}).sort().reverse();
+    for (const h of hours) {
+      const v = parseFloat(cachedHistory[d][h].hirakataLevel);
+      if (!isNaN(v)) recentLevels.push(v);
+      if (recentLevels.length >= 2) break;
+    }
+    if (recentLevels.length >= 2) break;
+  }
+
+  const prevVal = recentLevels.find((v) => v !== curVal);
+  if (prevVal === undefined) {
+    arrowEl.textContent = "→";
+  } else if (curVal > prevVal) {
+    arrowEl.textContent = "↑";
+    arrowEl.style.color = "#ff7777";
+  } else if (curVal < prevVal) {
+    arrowEl.textContent = "↓";
+    arrowEl.style.color = "#5ce1e6";
+  } else {
+    arrowEl.textContent = "→";
+    arrowEl.style.color = "#66ffcc";
+  }
+}
+
+// === GitHub自動保存の過去データ履歴 ===
 function formatDateLabel(dateKey) {
   const d = new Date(`${dateKey}T00:00:00`);
   const yy = String(d.getFullYear()).slice(-2);
@@ -340,9 +370,10 @@ async function fetchHistory() {
   const container = document.getElementById("history-container");
   try {
     cachedHistory = JSON.parse(await fetchDirect(`./history.json?t=${Date.now()}`));
+    updateLevelArrow();
     const dates = Object.keys(cachedHistory).sort().reverse();
     if (!dates.length) {
-      container.innerHTML = '<div class="sub-label">まだ履歴データがありません（15分おきに自動蓄積されます）</div>';
+      container.innerHTML = '<div class="w-hira-sub">まだ履歴データがありません（15分おきに自動蓄積されます）</div>';
       return;
     }
 
@@ -352,7 +383,7 @@ async function fetchHistory() {
       const hours = Object.keys(hoursMap).sort();
       const details = document.createElement("details");
       details.className = "history-day";
-      if (idx === 0) details.open = true; // 最新の日付だけ最初から開く
+      if (idx === 0) details.open = true;
 
       const rowsHtml = hours.map((hKey) => {
         const hh = parseInt(hKey.split(":")[0], 10);
@@ -364,7 +395,7 @@ async function fetchHistory() {
             <td>${row.setagawaFlow || "--"}</td>
             <td>${row.amagaseFlow || "--"}</td>
             <td>${row.hirakataLevel || "--"}</td>
-            <td>${row.hirakataWaterTemp || "--"}</td>
+            <td>${(row.hirakataWaterTemp || "--").replace(/\s+/g, "")}</td>
             <td>${row.hirakataTurbidity || "--"}</td>
             <td>${row.hirakataDO || "--"}</td>
           </tr>
@@ -374,13 +405,13 @@ async function fetchHistory() {
       details.innerHTML = `
         <summary>
           <span>${formatDateLabel(dateKey)}</span>
-          <span class="sub-label">${hours.length}件</span>
+          <span class="w-hira-sub">${hours.length}件</span>
         </summary>
-        <div class="table-wrap" style="margin-top:0;">
-          <table class="weather-table">
+        <div class="w-table-wrap" style="max-height:220px;">
+          <table class="w-table">
             <thead>
               <tr>
-                <th>時刻</th>
+                <th>時間</th>
                 <th>瀬田川</th>
                 <th>天ケ瀬</th>
                 <th>水位</th>
@@ -396,11 +427,11 @@ async function fetchHistory() {
       container.appendChild(details);
     });
   } catch (_) {
-    container.innerHTML = '<div class="sub-label">history.json がまだ作成されていません（Actionsが1回走ると生成されます）</div>';
+    container.innerHTML = '<div class="w-hira-sub">履歴を読み込めませんでした</div>';
   }
 }
 
-// === CSV出力（Excelで文字化けしないUTF-8 BOM付き） ===
+// === CSV出力 ===
 function exportHistoryCsv() {
   const dates = Object.keys(cachedHistory).sort().reverse();
   if (!dates.length) {
@@ -420,7 +451,7 @@ function exportHistoryCsv() {
         r.setagawaFlow || "",
         r.amagaseFlow || "",
         r.hirakataLevel || "",
-        r.hirakataWaterTemp || "",
+        (r.hirakataWaterTemp || "").replace(/\s+/g, ""),
         r.hirakataTurbidity || "",
         r.hirakataDO || "",
         r.hirakataUpdatedAt || ""
@@ -455,6 +486,13 @@ async function refreshAll() {
 
 document.getElementById("btn-refresh").addEventListener("click", refreshAll);
 document.getElementById("btn-export-csv").addEventListener("click", exportHistoryCsv);
+document.getElementById("btn-jump-history").addEventListener("click", () => {
+  document.getElementById("history-section").scrollIntoView({ behavior: "smooth" });
+});
+document.getElementById("weather-box-toggle").addEventListener("click", () => {
+  const panel = document.getElementById("weather-detail-panel");
+  panel.style.display = panel.style.display === "none" ? "block" : "none";
+});
 
 updateClockAndShip();
 setInterval(updateClockAndShip, 10000);
