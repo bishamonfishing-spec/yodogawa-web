@@ -3,121 +3,120 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>淀川 お役立ち情報一覧</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="淀川モニター">
-  <link rel="apple-touch-icon" href="icon.png">
-  <link rel="stylesheet" href="style.css">
+  <title>淀川モニター</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <div class="widget-panel">
-    <!-- 最上部：黄色タイトル / 時計＋更新 -->
+    <!-- ヘッダー -->
     <header class="w-header">
-      <h1 class="w-title-yellow">淀川 お役立ち情報一覧</h1>
+      <h1 class="w-title-yellow">淀川 リアルタイムモニター</h1>
       <div class="w-header-right">
-        <div id="clock" class="w-clock">--年--月--日(-) 午前--:--</div>
-        <button id="btn-refresh" class="w-updated">--:-- 更新</button>
+        <div id="clock" class="w-clock">--年--月--日(-) --:--</div>
+        <button id="btn-refresh" class="w-updated" type="button">--:-- 更新</button>
       </div>
     </header>
     <hr class="w-top-divider">
 
+    <!-- イレギュラー気象 事前警告バナー（該当予測がある場合のみ自動点灯・予報変化で即時更新） -->
+    <div id="irregular-alert-banner" class="w-irregular-banner" style="display: none;"></div>
+
     <!-- 上段：瀬田川洗堰 ＆ 天ケ瀬ダム 白枠ボックス -->
     <section class="w-dam-boxes">
       <fieldset class="w-dam-box left-box">
-        <legend>～瀬田川洗堰～</legend>
-        <div class="w-dam-line">放流量 : <span id="setagawa-flow">--.--</span> m³/s</div>
-        <div class="w-dam-line">琵琶湖水位 : <span id="biwako-level">--</span> cm</div>
+        <legend>瀬田川洗堰</legend>
+        <div class="w-dam-line">全放流量: <span id="setagawa-flow">--.--</span> m³/s</div>
+        <div class="w-dam-line">琵琶湖水位: <span id="biwako-level">--</span> cm</div>
       </fieldset>
 
       <fieldset class="w-dam-box right-box">
-        <legend>～天ケ瀬ダム～</legend>
-        <div class="w-dam-line">放流量 : <span id="amagase-flow">--.--</span> m³/s</div>
-        <div class="w-dam-line">貯水量 : <span id="amagase-storage">--.--%【---- (20000 x 10³m³)】</span></div>
-        <div class="w-dam-line">流入量 : <span id="amagase-inflow">--.--</span> m³/s</div>
+        <legend>天ケ瀬ダム</legend>
+        <div class="w-dam-line">放流量: <span id="amagase-flow">--.--</span> m³/s</div>
+        <div class="w-dam-line">貯水率: <span id="amagase-storage">--.--%【---- (20000 x 10³m³)】</span></div>
+        <div class="w-dam-line">流入量: <span id="amagase-inflow">--.--</span> m³/s</div>
       </fieldset>
     </section>
 
-    <!-- 中段左右2分割 -->
+    <!-- 中段：左側（潮・月・気圧・枚方観測値） ／ 右側（公園・浚渫船・気象状況） -->
     <section class="w-mid-grid">
-      <!-- 左側：潮・月・気圧 ＋ 枚方データ ＋ 履歴・抜粋元ボタン -->
       <div class="w-hirakata-col">
         <div class="w-astro-block">
-          <div id="tide-text" class="w-tide">潮: 計算中...</div>
-          <div id="moon-text" class="w-moon">月: 計算中...</div>
-          <div id="pressure-text" class="w-pressure">気圧: ----hPa (--)</div>
+          <div id="tide-text" class="w-tide">潮: --</div>
+          <div id="moon-text" class="w-moon">月: --</div>
+          <div id="pressure-text" class="w-pressure">気圧: ----hPa</div>
         </div>
 
-        <div class="w-hira-line">枚方水位: <span id="hirakata-level">--.--</span> <span id="level-arrow" class="w-arrow"></span> m</div>
+        <div class="w-hira-line">枚方水位: <span id="hirakata-level">--.--</span> <span id="level-arrow" class="w-arrow">→</span></div>
         <div class="w-hira-line">枚方水温: <span id="hirakata-temp">--°C</span></div>
         <div class="w-hira-line">枚方濁度: <span id="hirakata-turb">--度</span></div>
         <div class="w-hira-line">枚方溶存酸素: <span id="hirakata-do">--mg/L</span></div>
 
         <div class="w-hira-bottom-row">
-          <span class="w-hira-sub">更新日時 : <span id="hirakata-updated">--/-- --:--</span></span>
+          <div class="w-hira-sub">更新日時 : <span id="hirakata-updated">--/-- --:--</span></div>
           <a href="./history.html" class="w-btn-history">履歴</a>
-          <a href="./sources.html" target="_blank" rel="noopener noreferrer" class="w-btn-source">抜粋元</a>
+          <a href="https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obsCd=00003" target="_blank" rel="noopener noreferrer" class="w-btn-source">抜粋元</a>
         </div>
       </div>
 
-      <!-- 右側：各河川敷公園 営業時間 ＋ 浚渫船 ＋ 気象気圧状況 -->
       <div class="w-right-boxes">
-        <!-- 上枠：各河川敷公園 営業時間 一覧（クリックで別ページジャンプ ＋ GPS ON） -->
-        <div id="park-box-card" class="w-box clickable park-card">
+        <!-- 淀川河川公園 駐車場ボックス -->
+        <div id="park-box-card" class="w-box clickable">
           <div class="w-park-header-row">
-            <span class="w-box-title" style="margin:0;">～各河川敷公園 営業時間 一覧～</span>
-            <button type="button" id="btn-gps-toggle" class="w-btn-gps">GPS OFF</button>
+            <span class="w-box-title" style="margin-bottom:0;">〜淀川河川公園 駐車場〜</span>
+            <button id="btn-gps-toggle" class="w-btn-gps" type="button">GPS OFF</button>
           </div>
           <div class="w-park-status-line">
-            <span>現在地 : <strong id="nearest-park-name">未取得</strong></span>
-            <span class="w-park-remain">【閉園まで残り <span id="park-countdown">-- : -- : --</span>】</span>
+            <span id="nearest-park-name">未取得</span>
+            <span>閉園まで</span>
+            <span id="park-countdown" class="w-park-remain">-- : -- : --</span>
           </div>
           <div id="park-sub-info" class="w-park-sub-note">タップで一覧表へ ／ GPS ONで最寄り駐車場を自動監視</div>
         </div>
 
-        <!-- 中枠：浚渫船 -->
+        <!-- 浚渫船ボックス -->
         <div class="w-box">
-          <div class="w-box-title">～浚渫船 現在位置～</div>
+          <div class="w-box-title">〜浚渫船 運航状況〜</div>
           <div class="w-ship-track">
             <div class="w-ship-bar"></div>
-            <div id="ship-icon" class="w-ship-icon" style="left: 0%;">🚢</div>
+            <div id="ship-icon" class="w-ship-icon" style="left: 50%;">🚢</div>
           </div>
           <div class="w-ship-labels">
-            <div>AM9:30<br>毛馬出発</div>
-            <div>AM10:30<br>枚方作業中</div>
-            <div>PM13:00<br>毛馬帰着</div>
+            <span>AM9:30<br>毛馬出発</span>
+            <span>AM10:30<br>枚方作業中</span>
+            <span>PM13:00<br>毛馬帰着</span>
           </div>
         </div>
 
-        <!-- 下枠：気象 気圧状況（タップで詳細開閉） -->
+        <!-- 気象 気圧状況ボックス -->
         <div id="weather-box-toggle" class="w-box clickable">
-          <div class="w-box-title">～気象 気圧状況～</div>
-          <div class="w-box-status">気象状況: <span id="weather-status">取得中</span></div>
+          <div class="w-box-title">〜気象 気圧状況〜</div>
+          <div class="w-box-status">気象状況: <span id="weather-status">確認中...</span></div>
           <div class="w-box-hint">▼ タップで解説・7日間予測</div>
         </div>
       </div>
     </section>
 
-    <!-- 気象詳細・7日間予測（タップで開閉） -->
+    <!-- 気象解説・7日間予測アコーディオンパネル -->
     <section id="weather-detail-panel" class="w-detail-panel" style="display: none;">
-      <div class="w-detail-title">【気象状況の解説・釣行への目安】</div>
-      <div id="weather-impact" class="w-detail-text">読み込み中...</div>
-      <div class="w-detail-title" style="margin-top:8px;">【先7日間の変化予測】</div>
-      <div id="weather-forecast" class="w-detail-text">読み込み中...</div>
-      <details class="w-jma-raw">
-        <summary>気象庁 概況全文を見る</summary>
-        <div id="weather-reason" class="w-detail-text small">読み込み中...</div>
-      </details>
+      <div class="w-detail-title">【気象状況の解説】</div>
+      <div id="weather-impact" class="w-detail-text">解析データを読み込み中...</div>
+
+      <div class="w-detail-title" style="margin-top: 12px;">【先7日間の変化予測】</div>
+      <div id="weather-forecast" class="w-detail-text">予測データを読み込み中...</div>
+
+      <div id="weather-reason" class="w-detail-text small" style="border-top: 1px solid #374151; padding-top: 8px; margin-top: 10px;">
+        気象庁週間予報を読み込み中...
+      </div>
     </section>
 
-    <!-- 時間別天気テーブル -->
+    <!-- 下段：時間別天気テーブル -->
     <section class="w-table-section">
       <div class="w-table-wrap">
         <table class="w-table">
           <thead>
             <tr>
-              <th>時間</th>
+              <th>日時</th>
               <th>天気</th>
               <th>気温</th>
               <th>降水%</th>
@@ -133,6 +132,6 @@
     </section>
   </div>
 
-  <script src="app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
