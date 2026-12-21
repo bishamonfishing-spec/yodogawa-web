@@ -12,137 +12,115 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
-    <!-- 最上部：淀川タイトル / リアルタイム時計＋更新ボタン -->
-    <header class="header">
-      <h1 class="title">淀川</h1>
-      <div class="header-right">
-        <div id="clock" class="clock">--年--月--日(-) --:--</div>
-        <button id="btn-refresh" class="btn-refresh">--:-- 更新</button>
+  <div class="widget-panel">
+    <!-- 最上部：淀川タイトル / 時計＋更新 -->
+    <header class="w-header">
+      <h1 class="w-title">淀川</h1>
+      <div class="w-header-right">
+        <div id="clock" class="w-clock">--年--月--日(-) 午前--:--</div>
+        <button id="btn-refresh" class="w-updated">--:-- 更新</button>
       </div>
     </header>
 
-    <!-- 放流量（2列） -->
-    <section class="grid-2">
-      <div class="card">
-        <div class="label">瀬田川洗堰 放流量</div>
-        <div class="value"><span id="setagawa-flow">--.--</span><span class="unit">m³/s</span></div>
+    <!-- 放流量（横並び） -->
+    <section class="w-flow-row">
+      <div class="w-flow-col">
+        <div class="w-flow-label">瀬田川洗堰 全放流量</div>
+        <div class="w-flow-val"><span id="setagawa-flow">--.--</span> <span class="w-unit">m³/s</span></div>
       </div>
-      <div class="card">
-        <div class="label">天ケ瀬ダム 放流量</div>
-        <div class="value"><span id="amagase-flow">--.--</span><span class="unit">m³/s</span></div>
-      </div>
-    </section>
-
-    <!-- 浚渫船（放流到達）ステータスバー -->
-    <section class="card">
-      <div class="card-header">
-        <span class="label">放流到達イメージ（浚渫船）</span>
-        <span id="ship-status" class="sub-label">--</span>
-      </div>
-      <div class="ship-track">
-        <div class="ship-line"></div>
-        <div id="ship-icon" class="ship-icon" style="left: 0%;">🚢</div>
-      </div>
-      <div class="ship-labels">
-        <span>9:30</span>
-        <span>10:30</span>
-        <span>13:00</span>
+      <div class="w-flow-col">
+        <div class="w-flow-label">天ヶ瀬ダム 全放流量</div>
+        <div class="w-flow-val"><span id="amagase-flow">--.--</span> <span class="w-unit">m³/s</span></div>
       </div>
     </section>
 
-    <!-- 枚方 水位・水温・濁度・DO -->
-    <section class="card">
-      <div class="card-header">
-        <span class="label">枚方 水況</span>
-        <span id="hirakata-updated" class="sub-label">--/-- --:--</span>
+    <!-- 潮・月・気圧 ＋ 右端に「履歴」ボタン -->
+    <section class="w-astro-row">
+      <div class="w-astro-texts">
+        <div id="tide-text" class="w-tide">潮: 計算中...</div>
+        <div id="moon-text" class="w-moon">月: 計算中...</div>
+        <div id="pressure-text" class="w-pressure">気圧: ----hPa (--)</div>
       </div>
-      <div class="grid-4">
-        <div>
-          <div class="mini-label">水位</div>
-          <div class="mini-value"><span id="hirakata-level">--.--</span><span class="mini-unit">m</span></div>
+      <button id="btn-jump-history" class="w-btn-history">履歴</button>
+    </section>
+
+    <!-- 中段左右2分割：左に枚方データ / 右に浚渫船＆気象状況 -->
+    <section class="w-mid-grid">
+      <!-- 左側：枚方データ -->
+      <div class="w-hirakata-col">
+        <div class="w-hira-line">枚方水位: <span id="hirakata-level">--.--</span> <span id="level-arrow" class="w-arrow"></span> m</div>
+        <div class="w-hira-line">枚方水温: <span id="hirakata-temp">--°C</span></div>
+        <div class="w-hira-line">枚方濁度: <span id="hirakata-turb">--度</span></div>
+        <div class="w-hira-line">枚方溶存酸素: <span id="hirakata-do">--mg/L</span></div>
+        <div class="w-hira-sub">更新日時 : <span id="hirakata-updated">--/-- --:--</span></div>
+      </div>
+
+      <!-- 右側：浚渫船 ＆ 気象気圧状況 -->
+      <div class="w-right-boxes">
+        <!-- 上枠：浚渫船 -->
+        <div class="w-box">
+          <div class="w-box-title">～浚渫船 現在位置～</div>
+          <div class="w-ship-track">
+            <div class="w-ship-bar"></div>
+            <div id="ship-icon" class="w-ship-icon" style="left: 0%;">🚢</div>
+          </div>
+          <div class="w-ship-labels">
+            <div>AM9:30<br>毛馬出発</div>
+            <div>AM10:30<br>枚方作業中</div>
+            <div>PM13:00<br>毛馬帰着</div>
+          </div>
         </div>
-        <div>
-          <div class="mini-label">水温</div>
-          <div class="mini-value" id="hirakata-temp">--°C</div>
-        </div>
-        <div>
-          <div class="mini-label">濁度</div>
-          <div class="mini-value" id="hirakata-turb">--度</div>
-        </div>
-        <div>
-          <div class="mini-label">DO</div>
-          <div class="mini-value" id="hirakata-do">--mg/L</div>
+
+        <!-- 下枠：気象 気圧状況（タップで詳細開閉） -->
+        <div id="weather-box-toggle" class="w-box clickable">
+          <div class="w-box-title">～気象 気圧状況～</div>
+          <div class="w-box-status">気象状況: <span id="weather-status">取得中</span></div>
+          <div class="w-box-hint">▼ タップで解説・7日間予測</div>
         </div>
       </div>
     </section>
 
-    <!-- 潮汐・月齢・気圧 -->
-    <section class="card info-list">
-      <div class="info-row">
-        <span class="info-key">潮汐</span>
-        <span id="tide-text" class="info-val">計算中...</span>
-      </div>
-      <div class="info-row">
-        <span class="info-key">月齢</span>
-        <span id="moon-text" class="info-val">計算中...</span>
-      </div>
-      <div class="info-row">
-        <span class="info-key">気圧</span>
-        <span id="pressure-text" class="info-val">----hPa (3h: --)</span>
-      </div>
-    </section>
-
-    <!-- 気象庁ステータス・影響目安 -->
-    <section class="card">
-      <div class="card-header">
-        <span class="label">気象ステータス</span>
-        <span id="weather-status" class="status-badge">取得中</span>
-      </div>
-      <div id="weather-impact" class="text-block">読み込み中...</div>
-      <details class="details-box">
+    <!-- 気象詳細・7日間予測（タップで開閉） -->
+    <section id="weather-detail-panel" class="w-detail-panel" style="display: none;">
+      <div class="w-detail-title">【気象状況の解説・釣行への目安】</div>
+      <div id="weather-impact" class="w-detail-text">読み込み中...</div>
+      <div class="w-detail-title" style="margin-top:8px;">【先7日間の変化予測】</div>
+      <div id="weather-forecast" class="w-detail-text">読み込み中...</div>
+      <details class="w-jma-raw">
         <summary>気象庁 概況全文を見る</summary>
-        <div id="weather-reason" class="text-block small">読み込み中...</div>
+        <div id="weather-reason" class="w-detail-text small">読み込み中...</div>
       </details>
     </section>
 
-    <!-- 先7日間の変化予測 -->
-    <section class="card">
-      <div class="label">先7日間の変化予測</div>
-      <div id="weather-forecast" class="text-block">読み込み中...</div>
-    </section>
-
-    <!-- 時間別天気（前後48時間） -->
-    <section class="card">
-      <div class="label">時間別 天気・風・気圧</div>
-      <div class="table-wrap">
-        <table class="weather-table">
+    <!-- 時間別天気テーブル（ウィジェット風） -->
+    <section class="w-table-section">
+      <div class="w-table-wrap">
+        <table class="w-table">
           <thead>
             <tr>
-              <th>時刻</th>
+              <th>時間</th>
               <th>天気</th>
               <th>気温</th>
-              <th>降水</th>
-              <th>雨量</th>
-              <th>風向/速</th>
-              <th>気圧</th>
+              <th>降水%</th>
+              <th>降水量</th>
+              <th>風</th>
             </tr>
           </thead>
           <tbody id="weather-tbody">
-            <tr><td colspan="7">読み込み中...</td></tr>
+            <tr><td colspan="6">読み込み中...</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- 過去データ履歴（GitHub自動保存・日付別アコーディオン＋CSV出力） -->
-    <section class="card">
-      <div class="card-header">
-        <span class="label">淀川 過去データ履歴（自動保存）</span>
-        <button id="btn-export-csv" class="btn-mini">CSV出力</button>
+    <!-- 過去データ履歴（自動保存・日付別＋CSV出力） -->
+    <section id="history-section" class="w-history-section">
+      <div class="w-history-header">
+        <span class="w-history-title">淀川 過去データ履歴</span>
+        <button id="btn-export-csv" class="w-btn-csv">CSV出力</button>
       </div>
-      <div id="history-container" class="history-container">
-        <div class="sub-label">履歴を読み込み中...</div>
+      <div id="history-container" class="w-history-list">
+        <div class="w-hira-sub">履歴を読み込み中...</div>
       </div>
     </section>
   </div>
