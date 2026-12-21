@@ -617,7 +617,7 @@
       "hirakataUpdatedAt": "12/21 08:43"
     },
     "10:00": {
-      "updatedAt": "12/21 10:39",
+      "updatedAt": "12/21 10:43",
       "tide": "中潮",
       "moon": "満月(11.3)",
       "pressure": "1022hPa",
@@ -628,11 +628,11 @@
       "rain": "0.0mm",
       "wind": "北東↙0.8m/s",
       "setagawaFlow": "100",
-      "amagaseFlow": "94.06",
+      "amagaseFlow": "93.81",
       "hirakataLevel": "--.--",
-      "hirakataWaterTemp": "0.0°C",
-      "hirakataTurbidity": "0.0度",
-      "hirakataDO": "--mg/L",
+      "hirakataWaterTemp": "12.1°C",
+      "hirakataTurbidity": "7.4度",
+      "hirakataDO": "9.9mg/L",
       "hirakataUpdatedAt": "12/21 10:00"
     }
   }
