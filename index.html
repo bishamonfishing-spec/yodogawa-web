@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>淀川モニター</title>
+  <title>淀川 お役立ち情報一覧</title>
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,38 +13,42 @@
 </head>
 <body>
   <div class="widget-panel">
-    <!-- 最上部：淀川タイトル / 時計＋更新 -->
+    <!-- 最上部：黄色タイトル / 時計＋更新 -->
     <header class="w-header">
-      <h1 class="w-title">淀川</h1>
+      <h1 class="w-title-yellow">淀川 お役立ち情報一覧</h1>
       <div class="w-header-right">
         <div id="clock" class="w-clock">--年--月--日(-) 午前--:--</div>
         <button id="btn-refresh" class="w-updated">--:-- 更新</button>
       </div>
     </header>
+    <hr class="w-top-divider">
 
-    <!-- 放流量（横並び） -->
-    <section class="w-flow-row">
-      <div class="w-flow-col">
-        <div class="w-flow-label">瀬田川洗堰 全放流量</div>
-        <div class="w-flow-val"><span id="setagawa-flow">--.--</span> <span class="w-unit">m³/s</span></div>
-      </div>
-      <div class="w-flow-col">
-        <div class="w-flow-label">天ヶ瀬ダム 全放流量</div>
-        <div class="w-flow-val"><span id="amagase-flow">--.--</span> <span class="w-unit">m³/s</span></div>
-      </div>
+    <!-- 上段：瀬田川洗堰 ＆ 天ケ瀬ダム 白枠ボックス -->
+    <section class="w-dam-boxes">
+      <!-- 左枠：瀬田川洗堰 -->
+      <fieldset class="w-dam-box left-box">
+        <legend>～瀬田川洗堰～</legend>
+        <div class="w-dam-line">放流量 : <span id="setagawa-flow">--.--</span> m³/s</div>
+        <div class="w-dam-line">琵琶湖水位 : <span id="biwako-level">--</span> cm</div>
+      </fieldset>
+
+      <!-- 右枠：天ケ瀬ダム -->
+      <fieldset class="w-dam-box right-box">
+        <legend>～天ケ瀬ダム～</legend>
+        <div class="w-dam-line">放流量 : <span id="amagase-flow">--.--</span> m³/s</div>
+        <div class="w-dam-line">貯水量 : <span id="amagase-storage">--.--%【---- (20000 x 10³m³)】</span></div>
+        <div class="w-dam-line">流入量 : <span id="amagase-inflow">--.--</span> m³/s</div>
+      </fieldset>
     </section>
 
-    <!-- 潮・月・気圧 ＋ 右端に「履歴」ボタン（別ページ history.html へジャンプ） -->
-    <section class="w-astro-row">
-      <div class="w-astro-texts">
-        <div id="tide-text" class="w-tide">潮: 計算中...</div>
-        <div id="moon-text" class="w-moon">月: 計算中...</div>
-        <div id="pressure-text" class="w-pressure">気圧: ----hPa (--)</div>
-      </div>
-      <a href="./history.html" class="w-btn-history" style="text-decoration:none;">履歴</a>
+    <!-- 潮・月・気圧 -->
+    <section class="w-astro-block">
+      <div id="tide-text" class="w-tide">潮: 計算中...</div>
+      <div id="moon-text" class="w-moon">月: 計算中...</div>
+      <div id="pressure-text" class="w-pressure">気圧: ----hPa (--)</div>
     </section>
 
-    <!-- 中段左右2分割：左に枚方データ / 右に浚渫船＆気象状況 -->
+    <!-- 中段左右2分割：左に枚方データ＋履歴ボタン / 右に浚渫船＆気象状況 -->
     <section class="w-mid-grid">
       <!-- 左側：枚方データ -->
       <div class="w-hirakata-col">
@@ -52,7 +56,10 @@
         <div class="w-hira-line">枚方水温: <span id="hirakata-temp">--°C</span></div>
         <div class="w-hira-line">枚方濁度: <span id="hirakata-turb">--度</span></div>
         <div class="w-hira-line">枚方溶存酸素: <span id="hirakata-do">--mg/L</span></div>
-        <div class="w-hira-sub">更新日時 : <span id="hirakata-updated">--/-- --:--</span></div>
+        <div class="w-hira-bottom-row">
+          <span class="w-hira-sub">更新日時 : <span id="hirakata-updated">--/-- --:--</span></span>
+          <a href="./history.html" class="w-btn-history">履歴</a>
+        </div>
       </div>
 
       <!-- 右側：浚渫船 ＆ 気象気圧状況 -->
