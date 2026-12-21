@@ -1,12 +1,3 @@
-:root {
-  --bg: #121212;
-  --card: #1e1e1e;
-  --text: #ffffff;
-  --muted: #aaaaaa;
-  --accent: #66ffcc;
-  --border: #333333;
-}
-
 * {
   box-sizing: border-box;
   margin: 0;
@@ -14,273 +5,390 @@
 }
 
 body {
-  background: var(--bg);
-  color: var(--text);
+  background: #121212;
+  color: #ffffff;
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-  padding: max(12px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom));
-  line-height: 1.4;
+  padding: max(8px, env(safe-area-inset-top)) 8px max(24px, env(safe-area-inset-bottom));
+  line-height: 1.35;
 }
 
-.container {
-  max-width: 540px;
+.widget-panel {
+  max-width: 480px;
   margin: 0 auto;
+  background: #232220;
+  border-radius: 16px;
+  padding: 12px 12px 16px;
+  border: 1px solid #383633;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
-.header {
+/* 最上部 */
+.w-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 4px 2px;
+  align-items: flex-start;
 }
 
-.title {
+.w-title {
   font-size: 32px;
   font-weight: bold;
-  letter-spacing: 0.05em;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
 }
 
-.header-right {
+.w-header-right {
   text-align: right;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 2px;
 }
 
-.clock {
+.w-clock {
   font-size: 13px;
   font-weight: bold;
+  color: #ffffff;
 }
 
-.btn-refresh {
-  background: rgba(102, 255, 204, 0.12);
-  color: var(--accent);
-  border: 1px solid rgba(102, 255, 204, 0.4);
-  border-radius: 6px;
-  padding: 3px 10px;
+.w-updated {
+  background: transparent;
+  border: none;
+  color: #66ffcc;
   font-size: 13px;
   font-weight: bold;
   cursor: pointer;
+  padding: 1px 2px;
 }
 
-.btn-refresh:active {
-  opacity: 0.7;
+.w-updated:active {
+  opacity: 0.6;
 }
 
-.grid-2 {
+/* 放流量 */
+.w-flow-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  text-align: center;
-  margin-top: 6px;
-}
-
-.card {
-  background: var(--card);
-  border-radius: 12px;
-  padding: 12px;
-  border: 1px solid var(--border);
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.label {
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: bold;
-}
-
-.sub-label {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.value {
-  font-size: 24px;
-  font-weight: bold;
-  margin-top: 4px;
-}
-
-.unit {
-  font-size: 12px;
-  color: var(--muted);
-  margin-left: 3px;
-  font-weight: normal;
-}
-
-/* 浚渫船バー */
-.ship-track {
-  position: relative;
-  height: 28px;
-  margin: 8px 10px 2px;
-  display: flex;
-  align-items: center;
-}
-
-.ship-line {
-  width: 100%;
-  height: 4px;
-  background: #333;
-  border-radius: 2px;
-}
-
-.ship-icon {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 20px;
-  transition: left 0.4s ease;
-}
-
-.ship-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--muted);
-  padding: 0 2px;
-}
-
-.mini-label {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.mini-value {
-  font-size: 15px;
-  font-weight: bold;
+  gap: 8px;
   margin-top: 2px;
 }
 
-.mini-unit {
+.w-flow-label {
   font-size: 11px;
-  color: var(--muted);
+  color: #cccccc;
 }
 
-.info-list {
+.w-flow-val {
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.w-unit {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+/* 潮・月・気圧 ＋ 履歴ボタン */
+.w-astro-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.w-astro-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  font-weight: bold;
+}
+
+.w-tide {
+  color: #5ce1e6;
+}
+
+.w-moon {
+  color: #e6e6e6;
+}
+
+.w-pressure {
+  color: #ffe066;
+}
+
+.w-btn-history {
+  background: rgba(92, 225, 230, 0.16);
+  color: #5ce1e6;
+  border: 1px solid rgba(92, 225, 230, 0.45);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.w-btn-history:active {
+  opacity: 0.7;
+}
+
+/* 中段左右2分割 */
+.w-mid-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 2px;
+}
+
+.w-hirakata-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding-left: 2px;
+}
+
+.w-hira-line {
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.w-arrow {
+  color: #66ffcc;
+  font-weight: bold;
+}
+
+.w-hira-sub {
+  font-size: 11px;
+  color: #aaaaaa;
+  margin-top: 2px;
+}
+
+.w-right-boxes {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.info-row {
-  display: flex;
-  gap: 8px;
-  font-size: 13px;
+.w-box {
+  border: 1px solid #66635e;
+  border-radius: 6px;
+  padding: 5px 6px;
+  background: rgba(0, 0, 0, 0.22);
+  text-align: center;
 }
 
-.info-key {
-  color: var(--accent);
+.w-box.clickable {
+  cursor: pointer;
+}
+
+.w-box.clickable:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.w-box-title {
+  font-size: 11px;
+  color: #eeeeee;
   font-weight: bold;
-  min-width: 34px;
 }
 
-.info-val {
-  color: var(--text);
+/* 浚渫船トラック */
+.w-ship-track {
+  position: relative;
+  height: 22px;
+  margin: 4px 8px 2px;
+  display: flex;
+  align-items: center;
 }
 
-.status-badge {
+.w-ship-bar {
+  width: 100%;
+  height: 4px;
+  background: #888888;
+  border-radius: 2px;
+}
+
+.w-ship-icon {
+  position: absolute;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  font-size: 16px;
+  transition: left 0.4s ease;
+}
+
+.w-ship-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8.5px;
+  color: #cccccc;
+  line-height: 1.15;
+}
+
+.w-box-status {
   font-size: 12px;
   font-weight: bold;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #333;
-}
-
-.text-block {
-  font-size: 13px;
-  white-space: pre-line;
-  color: #e0e0e0;
   margin-top: 4px;
 }
 
-.text-block.small {
-  font-size: 12px;
-  color: var(--muted);
+.w-box-hint {
+  font-size: 9.5px;
+  color: #aaaaaa;
+  margin-top: 2px;
 }
 
-.details-box {
+/* 気象詳細開閉パネル */
+.w-detail-panel {
+  background: #191817;
+  border: 1px solid #444;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.w-detail-title {
+  font-size: 11.5px;
+  color: #66ffcc;
+  font-weight: bold;
+  margin-bottom: 3px;
+}
+
+.w-detail-text {
+  font-size: 12px;
+  color: #e0e0e0;
+  white-space: pre-line;
+}
+
+.w-detail-text.small {
+  font-size: 11px;
+  color: #aaaaaa;
+  margin-top: 4px;
+}
+
+.w-jma-raw {
   margin-top: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid #333;
   padding-top: 6px;
 }
 
-.details-box.no-border {
-  margin-top: 0;
-  border-top: none;
-  padding-top: 0;
-}
-
-.details-box summary {
-  font-size: 12px;
-  color: var(--accent);
-  cursor: pointer;
-  font-weight: bold;
-}
-
-.history-summary {
-  font-size: 13px;
-}
-
-.history-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 6px;
-}
-
-.btn-mini {
-  background: #2b2b2b;
-  color: #ddd;
-  border: 1px solid #444;
-  border-radius: 6px;
-  padding: 3px 8px;
+.w-jma-raw summary {
   font-size: 11px;
+  color: #5ce1e6;
   cursor: pointer;
 }
 
-.table-wrap {
-  margin-top: 8px;
-  max-height: 280px;
-  overflow: auto;
-  border-radius: 6px;
+/* 時間別天気テーブル */
+.w-table-section {
+  margin-top: 2px;
 }
 
-.weather-table {
+.w-table-wrap {
+  max-height: 230px;
+  overflow-y: auto;
+  border-top: 1px solid #3d3b38;
+}
+
+.w-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 11.5px;
   white-space: nowrap;
 }
 
-.weather-table th {
+.w-table th {
   position: sticky;
   top: 0;
-  background: #2a2a2a;
-  color: var(--muted);
-  padding: 6px 4px;
+  background: #232220;
+  color: #cccccc;
+  font-weight: normal;
+  padding: 4px 2px;
   text-align: center;
+  border-bottom: 1px solid #3d3b38;
 }
 
-.weather-table td {
-  padding: 5px 4px;
+.w-table td {
+  padding: 4px 2px;
   text-align: center;
-  border-bottom: 1px solid #2b2b2b;
+  color: #ffffff;
 }
 
-.weather-table tr.is-now {
+.w-table tr.is-now {
   background: rgba(102, 255, 204, 0.16);
   font-weight: bold;
+}
+
+/* 過去データ履歴 */
+.w-history-section {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #3d3b38;
+}
+
+.w-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.w-history-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.w-btn-csv {
+  background: #333333;
+  color: #ffffff;
+  border: 1px solid #555555;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.w-btn-csv:active {
+  opacity: 0.7;
+}
+
+.w-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.history-day {
+  background: #1b1a19;
+  border: 1px solid #383633;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.history-day summary {
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: bold;
+  color: #66ffcc;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.history-day summary::-webkit-details-marker {
+  display: none;
+}
+
+.history-day summary::before {
+  content: "▶ ";
+  color: #66ffcc;
+  margin-right: 4px;
+}
+
+.history-day[open] summary::before {
+  content: "▼ ";
 }
