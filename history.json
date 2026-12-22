@@ -1085,7 +1085,7 @@
       "00-10": {
         "slotKey": "00-10",
         "slotLabel": "AM00:00〜10:59（前日17:00発表基準）",
-        "capturedAt": "2026-12-23 04:05",
+        "capturedAt": "2026-12-23 04:57",
         "analysisText": "海面更正気圧は1030hPaと優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。 地上風は北東 1.1m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は5.1℃（露点温度2.9℃・湿潤な空気）、全雲量は6%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です。 向こう7日間の気圧振幅は18hPa（ピーク: 12/23の1029hPa ／ ボトム: 12/26の1011hPa）と予想され、12/26前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
@@ -1244,12 +1244,12 @@
       "hirakataUpdatedAt": "12/23 03:00"
     },
     "04:00": {
-      "updatedAt": "12/23 04:05",
+      "updatedAt": "12/23 04:57",
       "weatherSlot": "00-10",
       "tide": "大潮",
       "moon": "満月(13.3)",
       "pressure": "1030hPa",
-      "weatherStatus": "高気圧（安定）",
+      "weatherStatus": "● 気圧の谷",
       "irregularReason": "",
       "weather": "☀",
       "temp": "5.1℃",
@@ -1258,9 +1258,9 @@
       "wind": "北東↙1.1m/s",
       "setagawaFlow": "100",
       "biwakoLevel": "6",
-      "amagaseFlow": "103.37",
+      "amagaseFlow": "103.36",
       "amagaseStorage": "47.84%【9569 (20000 x 10³m³)】",
-      "amagaseInflow": "112.35",
+      "amagaseInflow": "103.92",
       "hirakataLevel": "-3.60",
       "hirakataWaterTemp": "11.6°C",
       "hirakataTurbidity": "7.1度",
