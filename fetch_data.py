@@ -1,876 +1,594 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>淀川 過去データ履歴</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      padding: 16px;
-      background-color: #121212;
-      color: #f3f4f6;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
-    }
-    .page-panel {
-      max-width: 1520px;
-      margin: 0 auto;
-      background-color: #1c1d1a;
-      border: 1px solid #2e302b;
-      border-radius: 14px;
-      padding: 20px 24px;
-    }
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid #2e302b;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .top-bar h1 {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .filter-controls {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .dropdown-select {
-      background-color: #ffffff;
-      color: #111827;
-      border: 1px solid #9ca3af;
-      border-radius: 4px;
-      padding: 7px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      min-width: 115px;
-    }
-    .dropdown-select.month-select {
-      min-width: 185px;
-    }
-    .top-actions {
-      display: flex;
-      gap: 10px;
-    }
-    .btn {
-      padding: 8px 18px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .btn-csv {
-      border: 1px solid #2dd4bf;
-      background: rgba(20, 184, 166, 0.16);
-      color: #2dd4bf;
-    }
-    .btn-csv:hover {
-      background: rgba(20, 184, 166, 0.3);
-    }
-    .btn-close {
-      border: 1px solid #4b5563;
-      background: #262723;
-      color: #e5e7eb;
-    }
-    .btn-close:hover {
-      background: #374151;
-    }
-    .status-line {
-      font-size: 14px;
-      color: #9ca3af;
-      margin-bottom: 14px;
-    }
-    .day-card {
-      border: 1px solid #374151;
-      border-radius: 10px;
-      margin-bottom: 12px;
-      overflow: hidden;
-      background: #181916;
-    }
-    .day-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 18px;
-      background: #232520;
-      cursor: pointer;
-      user-select: none;
-      gap: 12px;
-    }
-    .day-header:hover {
-      background: #2a2d27;
-    }
-    .day-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: #facc15;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .day-count {
-      font-size: 13px;
-      color: #9ca3af;
-      flex-shrink: 0;
-    }
+import json
+import math
+import os
+import re
+import urllib.request
+from datetime import datetime, timedelta, timezone
 
-    /* 警告がついた日付の目に優しいウォームアンバー着色 */
-    .day-card.has-alert {
-      border: 1px solid #b45309;
-      background: #211914;
-    }
-    .day-card.has-alert .day-header {
-      background: #32231a;
-    }
-    .day-card.has-alert .day-header:hover {
-      background: #3c2a1f;
-    }
-    .day-card.has-alert .day-title {
-      color: #fde68a;
-    }
-    .day-alert-badge {
-      display: inline-block;
-      background-color: #7c2d12;
-      border: 1px solid #f59e0b;
-      color: #fef3c7;
-      font-size: 12.5px;
-      font-weight: 800;
-      padding: 2px 10px;
-      border-radius: 6px;
-      letter-spacing: 0.02em;
-    }
+JST = timezone(timedelta(hours=9))
+DAYS_JP = ["日", "月", "火", "水", "木", "金", "土"]
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 
-    .table-scroll {
-      overflow-x: auto;
-      max-height: 540px;
-      overflow-y: auto;
-      display: none;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      text-align: center;
-      white-space: nowrap;
-    }
-    th {
-      position: sticky;
-      top: 0;
-      background: #1f211c;
-      color: #e5e7eb;
-      font-weight: 700;
-      padding: 10px 10px;
-      border-bottom: 1px solid #374151;
-      z-index: 1;
-    }
-    td {
-      padding: 9px 10px;
-      border-bottom: 1px solid #262823;
-      color: #e5e7eb;
-    }
-    tr:hover td {
-      background: #242621;
-    }
-    .w-status-link {
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid #38bdf8;
-      color: #38bdf8;
-      border-radius: 6px;
-      padding: 3px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .w-status-link:hover {
-      background: rgba(56, 189, 248, 0.28);
-    }
-    .w-status-link.alert-status {
-      background: rgba(217, 119, 6, 0.22);
-      border-color: #f59e0b;
-      color: #fde68a;
-    }
-    .w-status-link.alert-status:hover {
-      background: rgba(217, 119, 6, 0.36);
-    }
-    .empty-msg {
-      padding: 24px;
-      text-align: center;
-      color: #9ca3af;
-      background: #181916;
-      border: 1px solid #374151;
-      border-radius: 10px;
-    }
+def fetch_text(url, referer=None):
+    req = urllib.request.Request(url, headers=HEADERS)
+    if referer:
+        req.add_header("Referer", referer)
+    with urllib.request.urlopen(req, timeout=15) as res:
+        raw = res.read()
+        for enc in ("utf-8", "shift_jis", "euc-jp"):
+            try:
+                return raw.decode(enc)
+            except UnicodeDecodeError:
+                continue
+        return raw.decode("utf-8", errors="ignore")
 
-    /* 気象詳細モーダル */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      padding: 16px;
-      z-index: 9999;
-    }
-    .modal-box {
-      width: 100%;
-      max-width: 820px;
-      max-height: 90vh;
-      overflow-y: auto;
-      background-color: #252622;
-      border: 1px solid #4b5563;
-      border-radius: 12px;
-      padding: 18px 20px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8);
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #374151;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
-      gap: 10px;
-    }
-    .modal-date-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .slot-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .slot-tab-btn {
-      padding: 6px 12px;
-      border-radius: 6px;
-      border: 1px solid #4b5563;
-      background: #1c1d1a;
-      color: #9ca3af;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .slot-tab-btn.active {
-      border-color: #2dd4bf;
-      background: rgba(20, 184, 166, 0.2);
-      color: #2dd4bf;
-    }
-    .slot-tab-btn.disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    .m-sec-title {
-      font-weight: 700;
-      color: #facc15;
-      font-size: 13.5px;
-      margin-bottom: 6px;
-    }
-    .m-sec-text {
-      color: #e5e7eb;
-      font-size: 13px;
-      line-height: 1.65;
-      margin-bottom: 14px;
-    }
-    .m-jma-list {
-      font-size: 12.5px;
-      color: #9ca3af;
-      line-height: 1.65;
-      border-top: 1px solid #374151;
-      padding-top: 10px;
-      margin-top: 10px;
-    }
-  </style>
-</head>
-<body>
-  <div class="page-panel">
-    <div class="top-bar">
-      <h1>淀川 過去データ履歴</h1>
+def calc_tide_and_moon(dt):
+    jd = dt.timestamp() / 86400.0 + 2440587.5
+    t = (jd - 2451545.0) / 36525.0
+    l0 = (280.46646 + 36000.76983 * t) % 360
+    m_sun = math.radians((357.52911 + 35999.05029 * t) % 360)
+    sun_lon = (l0 + (1.914602 - 0.004817 * t) * math.sin(m_sun) + 0.019993 * math.sin(2 * m_sun)) % 360
 
-      <div class="filter-controls">
-        <select id="select-year" class="dropdown-select" aria-label="年を選択"></select>
-        <select id="select-month" class="dropdown-select month-select" aria-label="月を選択"></select>
-      </div>
+    l_prime = (218.3165 + 481267.8813 * t) % 360
+    d = math.radians((297.8502 + 445267.1115 * t) % 360)
+    m_moon = math.radians((134.9634 + 477198.8676 * t) % 360)
+    f = math.radians((93.2721 + 483202.0175 * t) % 360)
+    moon_lon = (l_prime + 6.2886 * math.sin(m_moon) + 1.2740 * math.sin(2 * d - m_moon) + 0.6583 * math.sin(2 * d) + 0.2136 * math.sin(2 * m_moon) - 0.1851 * math.sin(m_sun) - 0.1143 * math.sin(2 * f)) % 360
 
-      <div class="top-actions">
-        <button id="btn-export-csv" class="btn btn-csv" type="button">CSV出力</button>
-        <a href="./index.html" class="btn btn-close">閉じる</a>
-      </div>
-    </div>
+    angle = (moon_lon - sun_lon) % 360
+    if angle >= 336 or angle < 24 or (156 <= angle < 204):
+        tide = "大潮"
+    elif (24 <= angle < 72) or (132 <= angle < 156) or (204 <= angle < 252) or (312 <= angle < 336):
+        tide = "中潮"
+    elif (72 <= angle < 108) or (252 <= angle < 288):
+        tide = "小潮"
+    elif (108 <= angle < 120) or (288 <= angle < 300):
+        tide = "長潮"
+    else:
+        tide = "若潮"
 
-    <div id="display-info" class="status-line">読み込み中...</div>
-    <div id="history-container"></div>
-  </div>
+    age = (angle / 360.0) * 29.53059
+    if age < 3.7 or age >= 25.8:
+        m_name = "新月"
+    elif age < 11.1:
+        m_name = "上弦"
+    elif age < 18.5:
+        m_name = "満月"
+    else:
+        m_name = "下弦"
+    return tide, f"{m_name}({age:.1f})"
 
-  <!-- 気象状況詳細モーダル -->
-  <div id="weather-modal" class="modal-overlay">
-    <div class="modal-box">
-      <div class="modal-header">
-        <div id="modal-title" class="modal-date-title">気象詳細データ</div>
-        <button id="btn-modal-close" class="btn btn-close" type="button" style="padding:5px 14px; font-size:13px;">閉じる</button>
-      </div>
-      <div id="modal-slot-tabs" class="slot-tabs"></div>
-      <div id="modal-body"></div>
-    </div>
-  </div>
+def weather_emoji(code):
+    if code is None:
+        return "--"
+    if code == 0:
+        return "☀"
+    if code <= 2:
+        return "🌤"
+    if code == 3:
+        return "☁"
+    if code <= 48:
+        return "🌫"
+    if code <= 67:
+        return "🌧"
+    if code <= 77:
+        return "❄"
+    if code <= 82:
+        return "🌦"
+    return "⛈"
 
-  <script>
-    const daysJP = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
-    const SLOT_DEFS = [
-      { key: "00-10", label: "① AM00:00〜10:59" },
-      { key: "11-16", label: "② AM11:00〜PM16:59" },
-      { key: "17-23", label: "③ PM17:00〜23:59" }
-    ];
-    let allHistory = {};
-    let livePredictedReasons = {};
-    let currentYm = "";
-    let modalDateStr = "";
+def weather_label_full(code):
+    if code is None:
+        return "--"
+    if code == 0:
+        return "☀ 快晴"
+    if code <= 2:
+        return "🌤 晴れ"
+    if code == 3:
+        return "☁ 曇り"
+    if code <= 48:
+        return "🌫 霧"
+    if code <= 67:
+        return "🌧 雨"
+    if code <= 77:
+        return "❄ 雪"
+    if code <= 82:
+        return "🌦 にわか雨"
+    return "⛈ 雷雨"
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
+def wind_dir_name(deg):
+    if deg is None:
+        return "--"
+    dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"]
+    return dirs[int((deg + 22.5) // 45.0) % 8]
 
-    function windDirName(deg) {
-      const dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
-      return dirs[Math.floor((deg + 22.5) / 45) % 8];
-    }
+def wind_text(deg, spd):
+    if deg is None or spd is None:
+        return "--"
+    arrows = ["↓", "↙", "←", "↖", "↑", "↗", "→", "↘"]
+    idx = int((deg + 22.5) // 45.0) % 8
+    return f"{wind_dir_name(deg)}{arrows[idx]}{spd:.1f}m/s"
 
-    function getSlotKeyFromHour(hourKey) {
-      const h = parseInt(hourKey.split(":")[0], 10);
-      if (isNaN(h) || h < 11) return "00-10";
-      if (h < 17) return "11-16";
-      return "17-23";
-    }
+def parse_float(val):
+    if val is None:
+        return None
+    s = str(val).strip()
+    if s in ("", "-", "--", "---", "null", "None", "欠測", "閉局"):
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
 
-    function formatAmPmHour(hourKey) {
-      const h = parseInt(hourKey.split(":")[0], 10);
-      if (isNaN(h)) return hourKey;
-      const prefix = h < 12 ? "AM" : "PM";
-      const hh = String(h).padStart(2, "0");
-      return `${prefix}${hh}:00`;
-    }
+def get_slot_info(dt):
+    h = dt.hour
+    if h < 11:
+        return "00-10", "AM00:00〜10:59（前日17:00発表基準）"
+    elif h < 17:
+        return "11-16", "AM11:00〜PM16:59（当日11:00発表基準）"
+    else:
+        return "17-23", "PM17:00〜23:59（当日17:00発表基準）"
 
-    function formatDateTitle(dateStr) {
-      const parts = dateStr.split("-").map(Number);
-      if (parts.length !== 3) return dateStr;
-      const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      const yy = String(parts[0]).slice(-2);
-      const mm = String(parts[1]).padStart(2, "0");
-      const dd = String(parts[2]).padStart(2, "0");
-      return `${yy}.${mm}.${dd}(${daysJP[d.getDay()]})`;
-    }
+def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key):
+    reasons_map = {}
+    d_times = daily.get("time", [])
+    h_times = hourly.get("time", [])
+    press_list = hourly.get("pressure_msl", [])
+    prec_list = hourly.get("precipitation", [])
+    h_code_list = hourly.get("weather_code", [])
 
-    // 最新の7日間数値予報から各日の警告理由（冬将軍到来 等）をリアルタイム判定
-    async function fetchLivePredictedReasons() {
-      const map = {};
-      try {
-        const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=precipitation,weather_code,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&_=${Date.now()}`;
-        const res = await fetch(omUrl, { cache: "no-store" });
-        if (!res.ok) return map;
-        const om = await res.json();
-        const h = om.hourly || {};
-        const daily = om.daily || {};
-        const dTimes = daily.time || [];
-        const hTimes = h.time || [];
+    prev_noon_p = None
+    for d_idx, d_str in enumerate(d_times):
+        _, mm, dd = map(int, d_str.split("-"))
+        noon_key = f"{d_str}T12:00"
+        noon_p = round(press_list[h_times.index(noon_key)]) if noon_key in h_times else None
+        p_diff = (noon_p - prev_noon_p) if (noon_p is not None and prev_noon_p is not None) else 0
 
-        let prevNoonPress = null;
-        for (let dIdx = 0; dIdx < dTimes.length; dIdx++) {
-          const dStr = dTimes[dIdx];
-          const [, mm] = dStr.split("-").map(Number);
-          const noonIdx = hTimes.indexOf(`${dStr}T12:00`);
-          const noonPress = (noonIdx >= 0 && h.pressure_msl) ? Math.round(h.pressure_msl[noonIdx]) : null;
-          const pressDiff = (noonPress !== null && prevNoonPress !== null) ? (noonPress - prevNoonPress) : 0;
+        w_code = daily["weather_code"][d_idx]
+        t_max = daily["temperature_2m_max"][d_idx]
+        t_min = daily["temperature_2m_min"][d_idx]
+        w_max = daily["wind_speed_10m_max"][d_idx]
+        w_dir = wind_dir_name(daily["wind_direction_10m_dominant"][d_idx])
+        daily_rain = daily.get("precipitation_sum", [0] * len(d_times))[d_idx] or 0
 
-          const wCode = daily.weather_code[dIdx];
-          const tMax = daily.temperature_2m_max[dIdx];
-          const tMin = daily.temperature_2m_min[dIdx];
-          const wMax = daily.wind_speed_10m_max[dIdx];
-          const wDir = windDirName(daily.wind_direction_10m_dominant[dIdx]);
-          const dailyRain = daily.precipitation_sum ? daily.precipitation_sum[dIdx] : 0;
+        max_h_rain = 0.0
+        has_thunder = False
+        for h_idx, ht in enumerate(h_times):
+            if ht.startswith(d_str):
+                r_val = prec_list[h_idx] if h_idx < len(prec_list) and prec_list[h_idx] is not None else 0
+                c_val = h_code_list[h_idx] if h_idx < len(h_code_list) and h_code_list[h_idx] is not None else 0
+                if r_val > max_h_rain:
+                    max_h_rain = r_val
+                if c_val >= 95:
+                    has_thunder = True
 
-          let maxHourlyRain = 0;
-          let hasThunder = false;
-          for (let hIdx = 0; hIdx < hTimes.length; hIdx++) {
-            if (hTimes[hIdx].startsWith(dStr)) {
-              const r = h.precipitation ? h.precipitation[hIdx] : 0;
-              const hc = h.weather_code ? h.weather_code[hIdx] : 0;
-              if (r > maxHourlyRain) maxHourlyRain = r;
-              if (hc >= 95) hasThunder = true;
-            }
-          }
+        day_reasons = []
+        if p_diff <= -10 or (noon_p is not None and noon_p <= 996):
+            day_reasons.append("爆弾低気圧・急低下")
 
-          const reasons = [];
-          if (pressDiff <= -10 || (noonPress !== null && noonPress <= 996)) {
-            reasons.push("爆弾低気圧・急低下");
-          }
-          const isWinter = (mm === 12 || mm === 1 || mm === 2 || mm === 3);
-          const isSnow = (wCode >= 71 && wCode <= 77) || wCode === 85 || wCode === 86;
-          if (isWinter && (isSnow || (tMin <= -0.5 && pressDiff >= 5) || (tMin <= -2.0 && tMax <= 7.0))) {
-            reasons.push("冬将軍到来");
-          }
-          if (maxHourlyRain >= 15.0 || dailyRain >= 45.0 || hasThunder) {
-            reasons.push(hasThunder ? "ゲリラ豪雨・雷雨" : "豪雨警戒");
-          }
-          if ((mm === 2 || mm === 3) && (wDir === "南" || wDir === "南東" || wDir === "南西") && wMax >= 8.5 && tMax >= 14.0) {
-            reasons.push("春一番・強風");
-          } else if (wMax >= 10.0) {
-            reasons.push("暴風警戒");
-          }
+        is_winter = mm in (12, 1, 2, 3)
+        is_snow = (71 <= w_code <= 77) or w_code in (85, 86)
+        if is_winter and (is_snow or (t_min <= -0.5 and p_diff >= 5) or (t_min <= -2.0 and t_max <= 7.0)):
+            day_reasons.append("冬将軍到来")
 
-          if (reasons.length > 0) {
-            map[dStr] = reasons.join("・");
-          }
-          if (noonPress !== null) prevNoonPress = noonPress;
-        }
-      } catch (e) {}
-      return map;
-    }
+        if max_h_rain >= 15.0 or daily_rain >= 45.0 or has_thunder:
+            day_reasons.append("ゲリラ豪雨・雷雨" if has_thunder else "豪雨警戒")
 
-    // 該当日の警告理由を取得（ライブ予測 → history.json保存済み理由 → 時間別レコード内理由の順で確認）
-    function getDateAlertReason(dateStr) {
-      if (livePredictedReasons[dateStr]) {
-        return livePredictedReasons[dateStr];
-      }
-      const dayObj = allHistory[dateStr] || {};
-      if (dayObj.irregularAlertReason) {
-        return dayObj.irregularAlertReason;
-      }
-      const hourKeys = Object.keys(dayObj).filter(k => k.includes(":")).sort().reverse();
-      for (const hk of hourKeys) {
-        const rec = dayObj[hk] || {};
-        if (rec.irregularReason) return rec.irregularReason;
-        if (rec.weatherStatus && (rec.weatherStatus.startsWith("⚠") || rec.weatherStatus.startsWith("▲"))) {
-          return rec.weatherStatus.replace(/^[⚠▲]\s*/, "");
-        }
-      }
-      return "";
-    }
+        if mm in (2, 3) and w_dir in ("南", "南東", "南西") and w_max >= 8.5 and t_max >= 14.0:
+            day_reasons.append("春一番・強風")
+        elif w_max >= 10.0:
+            day_reasons.append("暴風警戒")
 
-    function openWeatherModal(dateStr, slotKey) {
-      modalDateStr = dateStr;
-      const modal = document.getElementById("weather-modal");
-      const titleEl = document.getElementById("modal-title");
-      const reason = getDateAlertReason(dateStr);
-      titleEl.textContent = reason
-        ? `${formatDateTitle(dateStr)}【${reason}】気象解析・7日間予測`
-        : `${formatDateTitle(dateStr)} 気象解析・7日間予測`;
-      renderModalSlot(slotKey);
-      modal.style.display = "flex";
-    }
+        if day_reasons:
+            reasons_map[d_str] = day_reasons
 
-    function closeWeatherModal() {
-      document.getElementById("weather-modal").style.display = "none";
-    }
+        if noon_p is not None:
+            prev_noon_p = noon_p
 
-    function renderModalSlot(slotKey) {
-      const dayObj = allHistory[modalDateStr] || {};
-      const reports = dayObj.weatherReports || {};
-      const tabsEl = document.getElementById("modal-slot-tabs");
-      const bodyEl = document.getElementById("modal-body");
+    if jma_overview:
+        for kw, lbl in [("線状降水帯", "線状降水帯"), ("台風", "台風接近"), ("熱帯低気圧", "熱帯低気圧"), ("黄砂", "黄砂飛来"), ("フェーン現象", "フェーン現象")]:
+            if kw in jma_overview:
+                reasons_map.setdefault(today_key, [])
+                if lbl not in reasons_map[today_key]:
+                    reasons_map[today_key].insert(0, lbl)
 
-      let activeSlot = slotKey;
-      if (!reports[activeSlot]) {
-        const available = SLOT_DEFS.find(s => reports[s.key]);
-        if (available) activeSlot = available.key;
-      }
+    return reasons_map
 
-      tabsEl.innerHTML = SLOT_DEFS.map(s => {
-        const exists = !!reports[s.key];
-        const cls = `slot-tab-btn ${s.key === activeSlot ? "active" : ""} ${!exists ? "disabled" : ""}`;
-        return `<button type="button" class="${cls}" data-slot="${s.key}" ${!exists ? "disabled" : ""}>${s.label}</button>`;
-      }).join("");
+def build_meteorological_report(hourly, cur_idx, daily):
+    press_list = hourly.get("pressure_msl", [])
+    cur_press = press_list[cur_idx]
+    prev3_press = press_list[cur_idx - 3] if cur_idx >= 3 else cur_press
+    next6_press = press_list[cur_idx + 6] if (cur_idx + 6 < len(press_list)) else cur_press
+    diff_past3h = cur_press - prev3_press
+    diff_next6h = next6_press - cur_press
 
-      tabsEl.querySelectorAll(".slot-tab-btn:not(.disabled)").forEach(btn => {
-        btn.addEventListener("click", () => {
-          renderModalSlot(btn.dataset.slot);
-        });
-      });
+    wind_deg = hourly.get("wind_direction_10m", [])[cur_idx]
+    wind_spd = hourly.get("wind_speed_10m", [])[cur_idx]
+    dir_name = wind_dir_name(wind_deg)
+    temp_now = hourly.get("temperature_2m", [])[cur_idx]
+    pop_now = hourly.get("precipitation_probability", [])[cur_idx]
+    cloud_list = hourly.get("cloud_cover", [])
+    dew_list = hourly.get("dew_point_2m", [])
+    cloud_now = cloud_list[cur_idx] if cur_idx < len(cloud_list) else None
+    dew_now = dew_list[cur_idx] if cur_idx < len(dew_list) else None
 
-      const rep = reports[activeSlot];
-      if (!rep) {
-        bodyEl.innerHTML = `<div class="empty-msg">この時間帯の気象詳細データはまだ保存されていません。<br>（毎時自動更新が実行されると各時間帯の解析・7日間予測が順次記録されます）</div>`;
-        return;
-      }
+    if cur_press >= 1022 and abs(diff_past3h) < 1.2 and diff_next6h >= -1.5:
+        synoptic = f"海面更正気圧は{round(cur_press)}hPaと優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。"
+    elif diff_past3h <= -2.0 or diff_next6h <= -3.5:
+        rate_str = f"今後6時間で{diff_next6h:.1f}hPaの低下が見込まれ" if diff_next6h <= -3.5 else f"直近3時間で{diff_past3h:.1f}hPa下降しており"
+        synoptic = f"気圧は{round(cur_press)}hPaで、{rate_str}、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。"
+    elif diff_past3h >= 2.0 and dir_name in ("西", "北西", "北"):
+        synoptic = f"低気圧の東進に伴い直近3時間で+{diff_past3h:.1f}hPaと急上昇（現在{round(cur_press)}hPa）しており、西高東低の冬型気圧配置や大陸高気圧の張り出しへ移行しています。"
+    elif cur_press <= 1008:
+        synoptic = f"気圧は{round(cur_press)}hPaと低気圧圏内にあり、大気の状態が不安定で雲が広がりやすい気圧配置です。"
+    else:
+        trend_word = "緩やかな下降傾向" if diff_next6h < -1.0 else ("緩やかな上昇傾向" if diff_next6h > 1.0 else "横ばい圏内")
+        sign_str = "+" if diff_next6h >= 0 else ""
+        synoptic = f"気圧は{round(cur_press)}hPaで推移しており、目先6時間は{trend_word}（{sign_str}{diff_next6h:.1f}hPa）です。"
 
-      let fcRows = "";
-      (rep.dailyForecast || []).forEach(row => {
-        let pressStr = "--";
-        if (row.noonPress !== null && row.noonPress !== undefined) {
-          if (row.pressDiff !== null && row.pressDiff !== undefined) {
-            const c = row.pressDiff <= -4 ? "#ef4444" : (row.pressDiff >= 4 ? "#38bdf8" : "#9ca3af");
-            const s = row.pressDiff >= 0 ? `+${row.pressDiff}` : `${row.pressDiff}`;
-            pressStr = `${row.noonPress}hPa <span style="color:${c}; font-weight:700;">(${s})</span>`;
-          } else {
-            pressStr = `${row.noonPress}hPa`;
-          }
-        }
-        fcRows += `<tr style="border-bottom:1px solid #2e302b;">
-          <td style="padding:6px 4px; font-weight:700;">${escapeHtml(row.dateLabel || "--")}</td>
-          <td style="padding:6px 4px;">${escapeHtml(row.weatherLabel || "--")}</td>
-          <td style="padding:6px 4px;"><span style="color:#f87171;">${escapeHtml(row.tempMax || "--")}℃</span> / <span style="color:#60a5fa;">${escapeHtml(row.tempMin || "--")}℃</span></td>
-          <td style="padding:6px 4px;">${escapeHtml(row.popMax || "--")}</td>
-          <td style="padding:6px 4px;">${escapeHtml(row.windText || "--")}</td>
-          <td style="padding:6px 4px;">${pressStr}</td>
-        </tr>`;
-      });
+    if wind_spd >= 5.5:
+        air_mass = f"大阪平野では{dir_name}よりの強い季節風（{wind_spd:.1f}m/s）が吹き抜けており、寒気移流や気圧傾度の増大が顕著です。"
+    elif wind_spd >= 2.5:
+        air_mass = f"地上風は{dir_name}の風{wind_spd:.1f}m/sで、淀川流域の地形に沿った安定した気流が流れています。"
+    else:
+        air_mass = f"地上風は{dir_name} {wind_spd:.1f}m/sと弱く、局地的な風系が主体で対流は穏やかです。"
 
-      const jmaHtml = (rep.jmaWeekly || []).map(line => escapeHtml(line)).join("<br>");
+    thermo = f"現在の気温は{temp_now:.1f}℃"
+    if dew_now is not None:
+        spread = temp_now - dew_now
+        dry_label = "空気が乾燥" if spread >= 8.0 else ("湿潤な空気" if spread <= 2.5 else "適度な湿度")
+        thermo += f"（露点温度{dew_now:.1f}℃・{dry_label}）"
+    if cloud_now is not None:
+        thermo += f"、全雲量は{cloud_now}%で"
+        if cloud_now <= 20:
+            thermo += "放射冷却や日射による昼夜の日較差が大きくなりやすい状況です。"
+        elif cloud_now >= 80:
+            thermo += f"厚い雲に覆われ日較差が抑えられています（降水確率{pop_now}%）。"
+        else:
+            thermo += f"雲が点在する空模様です（降水確率{pop_now}%）。"
+    else:
+        thermo += f"、降水確率は{pop_now}%です。"
 
-      bodyEl.innerHTML = `
-        <div style="font-size:12px; color:#34d399; margin-bottom:10px;">記録区分: ${escapeHtml(rep.slotLabel || activeSlot)} ／ 取得時刻: ${escapeHtml(rep.capturedAt || "--")}</div>
-        <div class="m-sec-title">【気象状況の解説】</div>
-        <div class="m-sec-text">${escapeHtml(rep.analysisText || "データなし")}</div>
-        <div class="m-sec-title">【先7日間の変化予測】</div>
-        <div style="overflow-x:auto; margin-bottom:10px;">
-          <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:center; white-space:nowrap;">
-            <thead>
-              <tr style="border-bottom:1px solid #4b5563; color:#d1d5db;">
-                <th style="padding:5px 4px; background:#252622;">日付</th>
-                <th style="padding:5px 4px; background:#252622;">天気</th>
-                <th style="padding:5px 4px; background:#252622;">最高 / 最低</th>
-                <th style="padding:5px 4px; background:#252622;">降水確率</th>
-                <th style="padding:5px 4px; background:#252622;">最大風速</th>
-                <th style="padding:5px 4px; background:#252622;">日中気圧 (前日比)</th>
-              </tr>
-            </thead>
-            <tbody>${fcRows}</tbody>
-          </table>
-        </div>
-        <div class="m-jma-list">${jmaHtml}</div>
-      `;
-    }
+    weekly_trend = ""
+    d_times = daily.get("time", [])
+    h_times = hourly.get("time", [])
+    if len(d_times) >= 2:
+        max_p, min_p = -9999, 9999
+        max_day, min_day = "", ""
+        for d_str in d_times:
+            noon_key = f"{d_str}T12:00"
+            if noon_key in h_times:
+                p = round(press_list[h_times.index(noon_key)])
+                _, mm, dd = map(int, d_str.split("-"))
+                if p > max_p:
+                    max_p, max_day = p, f"{mm}/{dd}"
+                if p < min_p:
+                    min_p, min_day = p, f"{mm}/{dd}"
+        if max_p > -9999 and min_p < 9999:
+            amp = max_p - min_p
+            weekly_trend = f"向こう7日間の気圧振幅は{amp}hPa（ピーク: {max_day}の{max_p}hPa ／ ボトム: {min_day}の{min_p}hPa）と予想され、{min_day}前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。"
 
-    function populateYearOptions() {
-      const yearSelect = document.getElementById("select-year");
-      const nowYear = new Date().getFullYear();
-      const yearSet = new Set();
+    return f"{synoptic} {air_mass} {thermo} {weekly_trend}".strip()
 
-      for (let y = 2026; y <= Math.max(2030, nowYear + 2); y++) {
-        yearSet.add(String(y));
-      }
-      Object.keys(allHistory).forEach(dt => {
-        if (dt.length >= 4) yearSet.add(dt.slice(0, 4));
-      });
+now = datetime.now(JST)
+tide_str, moon_str = calc_tide_and_moon(now)
+slot_key, slot_label = get_slot_info(now)
 
-      const years = Array.from(yearSet).sort();
-      yearSelect.innerHTML = years.map(y => `<option value="${y}">${y}年</option>`).join("");
+data = {
+    "updatedAt": now.strftime("%m/%d %H:%M"),
+    "dateKey": now.strftime("%Y-%m-%d"),
+    "hourKey": now.strftime("%H:00"),
+    "weatherSlot": slot_key,
+    "tide": tide_str,
+    "moon": moon_str,
+    "pressure": "----hPa",
+    "weatherStatus": "平常",
+    "irregularReason": "",
+    "weather": "--",
+    "temp": "--",
+    "pop": "--",
+    "rain": "--",
+    "wind": "--",
+    "setagawaFlow": "--.--",
+    "biwakoLevel": "--",
+    "amagaseFlow": "--.--",
+    "amagaseStorage": "--.--%【---- (20000 x 10³m³)】",
+    "amagaseInflow": "--.--",
+    "hirakataLevel": "--.--",
+    "hirakataWaterTemp": "--°C",
+    "hirakataTurbidity": "--度",
+    "hirakataDO": "--mg/L",
+    "hirakataUpdatedAt": "--/-- --:--"
+}
 
-      const defaultYear = yearSet.has(String(nowYear)) ? String(nowYear) : years[0];
-      yearSelect.value = defaultYear;
-    }
+base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
+referer_wq = "https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obsCd=00003"
 
-    function populateMonthOptions(selectedYear, preferMonth) {
-      const monthSelect = document.getElementById("select-month");
-      const options = [];
-      for (let m = 1; m <= 12; m++) {
-        const mm = String(m).padStart(2, "0");
-        const ym = `${selectedYear}-${mm}`;
-        options.push(`<option value="${ym}">${selectedYear}年${mm}月</option>`);
-      }
-      monthSelect.innerHTML = options.join("");
+# 1. 国交省 river.go.jp 枚方大橋左岸 水質テレメトリー
+check_times = [now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=h) for h in range(5)]
+for m in range(18):
+    dt = base - timedelta(minutes=m * 10)
+    if dt not in check_times:
+        check_times.append(dt)
 
-      if (preferMonth) {
-        monthSelect.value = `${selectedYear}-${preferMonth}`;
-      } else {
-        const existingMonths = Object.keys(allHistory)
-          .filter(dt => dt.startsWith(selectedYear + "-"))
-          .map(dt => dt.slice(0, 7))
-          .sort()
-          .reverse();
-        if (existingMonths.length > 0) {
-          monthSelect.value = existingMonths[0];
-        } else {
-          const curM = String(new Date().getMonth() + 1).padStart(2, "0");
-          monthSelect.value = `${selectedYear}-${curM}`;
-        }
-      }
-    }
+for dt in check_times:
+    ymd = dt.strftime("%Y%m%d")
+    hm = dt.strftime("%H%M")
+    url = f"https://www.river.go.jp/kawabou/file/files/tmlist/qwtr/{ymd}/{hm}/2206800600003.json"
+    try:
+        txt = fetch_text(url, referer=referer_wq)
+        obj = json.loads(txt)
+        obs = obj.get("obsValue", {})
 
-    function renderMonthData(ym) {
-      currentYm = ym;
-      const [y, m] = ym.split("-");
-      // 時間データが存在する日付のみリストアップ（未来の予測メタデータのみの日付は除外）
-      const matchedDates = Object.keys(allHistory)
-        .filter(dt => {
-          if (!dt.startsWith(ym + "-")) return false;
-          const dayObj = allHistory[dt] || {};
-          return Object.keys(dayObj).some(k => k.includes(":"));
+        wt = parse_float(obs.get("wtrtmp"))
+        tb = parse_float(obs.get("turbdty"))
+        do_val = parse_float(obs.get("dox"))
+
+        if wt is not None:
+            data["hirakataWaterTemp"] = f"{wt:.1f}°C"
+        if tb is not None:
+            data["hirakataTurbidity"] = f"{tb:.1f}度"
+        if do_val is not None:
+            data["hirakataDO"] = f"{do_val:.1f}mg/L"
+
+        obs_time = obs.get("obsTime") or dt.strftime("%Y/%m/%d %H:%M")
+        if isinstance(obs_time, str) and len(obs_time) >= 16:
+            data["hirakataUpdatedAt"] = f"{obs_time[5:10]} {obs_time[11:16]}"
+        else:
+            data["hirakataUpdatedAt"] = dt.strftime("%m/%d %H:%M")
+        break
+    except Exception:
+        continue
+
+# 2. 国交省 淀川河川事務所 枚方水位
+suii_url = "https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html"
+try:
+    suii_html = fetch_text(suii_url)
+    no_script = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", suii_html, flags=re.I | re.S)
+    body_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", no_script)).strip()
+
+    sub = body_text[body_text.find("時間毎"):] if "時間毎" in body_text else body_text
+    pairs = re.findall(r"(\d{1,2}:\d{2})\s+([+-]?\d+\.\d{2})", sub)
+    valid_pairs = [(t_str, float(w_str)) for t_str, w_str in pairs if -10.0 <= float(w_str) <= 20.0]
+
+    if valid_pairs:
+        _, latest_wl = valid_pairs[-1]
+        data["hirakataLevel"] = f"{latest_wl:.2f}"
+except Exception as e:
+    print("[SUII ERR]", e)
+
+# 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 ＋ 琵琶湖水位
+try:
+    xml = fetch_text("https://www.kkr.mlit.go.jp/biwako/hydrology.xml")
+    m_flow = re.search(r"<[^>]*?(?:flow|discharge|weir|hou|ryu|outflow|seta)[^>]*?>\s*([0-9]+(?:\.[0-9]+)?)", xml, re.I)
+    if not m_flow:
+        plain = re.sub(r"<[^>]+>", " ", xml)
+        m_flow = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(?:m3/s|m³/s|m)", plain, re.I)
+    if m_flow:
+        data["setagawaFlow"] = m_flow.group(1)
+
+    m_lvl = re.search(r"<[^>]*?(?:biwako|lake|level|suii|wl)[^>]*?>\s*([+-]?[0-9]+(?:\.[0-9]+)?)", xml, re.I)
+    if m_lvl:
+        lv = float(m_lvl.group(1))
+        if -3.0 <= lv <= 3.0 and "." in m_lvl.group(1):
+            data["biwakoLevel"] = f"{round(lv * 100)}"
+        else:
+            data["biwakoLevel"] = f"{round(lv)}"
+except Exception as e:
+    print("setagawa/biwako error:", e)
+
+# 4. 国交省 river.go.jp 天ケ瀬ダム 放流量・貯水量・流入量
+for i in range(7):
+    dt = base - timedelta(minutes=i * 10)
+    url = f"https://www.river.go.jp/kawabou/file/files/tmlist/dam/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/2206700700001.json"
+    try:
+        txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
+        obj = json.loads(txt)
+        obs = obj.get("obsValue", {})
+
+        disch = parse_float(obs.get("allDisch"))
+        inflow = parse_float(obs.get("allSink"))
+        stor = parse_float(obs.get("storCap"))
+
+        if disch is not None:
+            data["amagaseFlow"] = f"{disch:.2f}"
+        if inflow is not None:
+            data["amagaseInflow"] = f"{inflow:.2f}"
+        if stor is not None:
+            stor_int = round(stor)
+            pct = (stor / 20000.0) * 100.0
+            data["amagaseStorage"] = f"{pct:.2f}%【{stor_int} (20000 x 10³m³)】"
+
+        if any(x is not None for x in (disch, inflow, stor)):
+            break
+    except Exception:
+        continue
+
+# 5. 気象庁 概況
+overview = ""
+try:
+    red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "大気の状態が不安定", "大気が非常に不安定", "雷雲", "雷を伴", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
+    orange = ["寒波", "強い寒気", "冬型の気圧配置", "南岸低気圧", "メイストーム", "春一番", "木枯らし", "梅雨前線", "秋雨前線", "夕立", "ゲリラ豪雨", "大雨", "大雪", "突風"]
+    yellow = ["放射冷却", "寒の戻り", "低気圧が接近", "低気圧の接近", "気圧の谷", "寒冷前線", "温暖前線", "停滞前線", "前線", "熱帯低気圧", "台風一過", "猛暑日", "酷暑", "強風", "黄砂", "フェーン現象", "移動性高気圧", "積雪"]
+
+    jma_obj = json.loads(fetch_text("https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json"))
+    overview = jma_obj.get("text", "").strip()
+    r = [k for k in red if k in overview]
+    o = [k for k in orange if k in overview]
+    y = [k for k in yellow if k in overview]
+    if r:
+        data["weatherStatus"] = f"⚠ {'・'.join(r[:2])}"
+    elif o:
+        data["weatherStatus"] = f"▲ {'・'.join(o[:2])}"
+    elif y:
+        data["weatherStatus"] = f"● {'・'.join(y[:2])}"
+    elif "高気圧に覆われ" in overview:
+        data["weatherStatus"] = "高気圧（安定）"
+    else:
+        data["weatherStatus"] = "平常"
+except Exception as e:
+    print("jma overview error:", e)
+
+# 6. Open-Meteo 7日間数値予報 ＋ イレギュラー理由検出 ＋ 気象状況の解説
+weather_report_snapshot = {
+    "slotKey": slot_key,
+    "slotLabel": slot_label,
+    "capturedAt": now.strftime("%Y-%m-%d %H:%M"),
+    "analysisText": "",
+    "dailyForecast": [],
+    "jmaWeekly": []
+}
+irregular_reasons_by_date = {}
+
+try:
+    om_url = "https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7"
+    om = json.loads(fetch_text(om_url))
+    h = om.get("hourly", {})
+    daily = om.get("daily", {})
+    times = h.get("time", [])
+    cur_key = now.strftime("%Y-%m-%dT%H:00")
+    if cur_key in times:
+        idx = times.index(cur_key)
+        p = h.get("pressure_msl", [])[idx]
+        wc = h.get("weather_code", [])[idx]
+        tp = h.get("temperature_2m", [])[idx]
+        pp = h.get("precipitation_probability", [])[idx]
+        rn = h.get("precipitation", [])[idx]
+        wd = h.get("wind_direction_10m", [])[idx]
+        ws = h.get("wind_speed_10m", [])[idx]
+
+        if p is not None:
+            data["pressure"] = f"{round(p)}hPa"
+        data["weather"] = weather_emoji(wc)
+        if tp is not None:
+            data["temp"] = f"{tp:.1f}℃"
+        if pp is not None:
+            data["pop"] = f"{pp}%"
+        if rn is not None:
+            data["rain"] = f"{rn:.1f}mm"
+        data["wind"] = wind_text(wd, ws)
+
+        weather_report_snapshot["analysisText"] = build_meteorological_report(h, idx, daily)
+
+    irregular_reasons_by_date = detect_irregular_reasons_by_date(h, daily, overview, data["dateKey"])
+    today_reasons = irregular_reasons_by_date.get(data["dateKey"], [])
+    if today_reasons:
+        reason_str = "・".join(today_reasons)
+        data["irregularReason"] = reason_str
+        if reason_str not in data["weatherStatus"]:
+            data["weatherStatus"] = f"⚠ {reason_str}（{data['weatherStatus']}）"
+
+    d_times = daily.get("time", [])
+    prev_noon_p = None
+    for d_idx, d_str in enumerate(d_times):
+        yy, mm, dd = map(int, d_str.split("-"))
+        dt_obj = datetime(yy, mm, dd, tzinfo=JST)
+        w_idx = (dt_obj.weekday() + 1) % 7
+        day_lbl = f"{mm}/{dd}({DAYS_JP[w_idx]})"
+
+        noon_key = f"{d_str}T12:00"
+        noon_p = round(h["pressure_msl"][times.index(noon_key)]) if noon_key in times else None
+        p_diff = (noon_p - prev_noon_p) if (noon_p is not None and prev_noon_p is not None) else None
+        if noon_p is not None:
+            prev_noon_p = noon_p
+
+        weather_report_snapshot["dailyForecast"].append({
+            "dateLabel": day_lbl,
+            "weatherLabel": weather_label_full(daily["weather_code"][d_idx]),
+            "tempMax": f"{daily['temperature_2m_max'][d_idx]:.1f}",
+            "tempMin": f"{daily['temperature_2m_min'][d_idx]:.1f}",
+            "popMax": f"{daily['precipitation_probability_max'][d_idx]}%",
+            "windText": f"{wind_dir_name(daily['wind_direction_10m_dominant'][d_idx])} {daily['wind_speed_10m_max'][d_idx]:.1f}m/s",
+            "noonPress": noon_p,
+            "pressDiff": p_diff
         })
-        .sort()
-        .reverse();
+except Exception as e:
+    print("open-meteo error:", e)
 
-      const infoEl = document.getElementById("display-info");
-      if (infoEl) {
-        infoEl.textContent = `表示中 : ${y}年${Number(m)}月データ (${matchedDates.length}日分)`;
-      }
+# 7. 気象庁 週間天気予報
+try:
+    jma_fc = json.loads(fetch_text("https://www.jma.go.jp/bosai/forecast/data/forecast/270000.json"))
+    if isinstance(jma_fc, list) and len(jma_fc) >= 2:
+        weekly_block = jma_fc[1]
+        pub_time = weekly_block.get("reportDatetime", "")[:16].replace("T", " ")
+        ts_w = weekly_block["timeSeries"][0]
+        ts_t = weekly_block["timeSeries"][1]
+        t_defs = ts_w.get("timeDefines", [])
+        area_w = ts_w["areas"][0]
+        area_t = ts_t["areas"][0]
 
-      const container = document.getElementById("history-container");
-      if (!container) return;
+        jma_lines = [f"発表日時: {pub_time}（気象庁 大阪管区気象台 週間天気予報）"]
+        for i, td in enumerate(t_defs):
+            dt_d = datetime.fromisoformat(td)
+            w_idx = (dt_d.weekday() + 1) % 7
+            md = f"{dt_d.month}/{dt_d.day}({DAYS_JP[w_idx]})"
+            pop_v = area_w.get("pops", [])[i] if i < len(area_w.get("pops", [])) and area_w["pops"][i] != "" else "--"
+            rel_v = area_w.get("reliabilities", [])[i] if i < len(area_w.get("reliabilities", [])) and area_w["reliabilities"][i] != "" else ""
+            min_v = area_t.get("tempsMin", [])[i] if i < len(area_t.get("tempsMin", [])) and area_t["tempsMin"][i] != "" else "--"
+            max_v = area_t.get("tempsMax", [])[i] if i < len(area_t.get("tempsMax", [])) and area_t["tempsMax"][i] != "" else "--"
+            rel_str = f"［信頼度:{rel_v}］" if rel_v else ""
+            jma_lines.append(f"・{md}：降水確率 {pop_v}% ／ 最低 {min_v}℃・最高 {max_v}℃ {rel_str}".strip())
+        weather_report_snapshot["jmaWeekly"] = jma_lines
+except Exception as e:
+    print("jma weekly error:", e)
 
-      if (matchedDates.length === 0) {
-        container.innerHTML = `<div class="empty-msg">${y}年${Number(m)}月の記録データはまだありません。</div>`;
-        return;
-      }
+# 8. 最新 data.json ＆ history.json 保存
+with open("data.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
 
-      let html = "";
-      matchedDates.forEach((dt) => {
-        const dayObj = allHistory[dt] || {};
-        const hourKeys = Object.keys(dayObj).filter(k => k.includes(":")).sort();
-        const alertReason = getDateAlertReason(dt);
-        const hasAlert = alertReason !== "";
+history_path = "history.json"
+history = {}
+if os.path.exists(history_path):
+    try:
+        with open(history_path, "r", encoding="utf-8") as f:
+            history = json.load(f)
+    except Exception:
+        history = {}
 
-        let rowsHtml = "";
-        hourKeys.forEach(hk => {
-          const r = dayObj[hk] || {};
-          const slotKey    = r.weatherSlot || getSlotKeyFromHour(hk);
-          const setagawa   = escapeHtml(r.setagawaFlow ?? "--.--");
-          const biwako     = (r.biwakoLevel !== undefined && r.biwakoLevel !== null && r.biwakoLevel !== "--") ? `${escapeHtml(r.biwakoLevel)} cm` : "-- cm";
-          const damStorage = escapeHtml(r.amagaseStorage ?? "--.--%【---- (20000 x 10³m³)】");
-          const damFlow    = escapeHtml(r.amagaseFlow ?? "--.--");
-          const damInflow  = escapeHtml(r.amagaseInflow ?? "--.--");
-          const hLevel     = escapeHtml(r.hirakataLevel ?? "--.--");
-          const hTemp      = escapeHtml(r.hirakataWaterTemp ?? "--°C");
-          const hTurb      = escapeHtml(r.hirakataTurbidity ?? "--度");
-          const hDO        = escapeHtml(r.hirakataDO ?? "--mg/L");
-          const tide       = escapeHtml(r.tide ?? "--");
-          const moon       = escapeHtml(r.moon ?? "--");
-          const press      = escapeHtml(r.pressure ?? "----hPa");
+date_key = data["dateKey"]
+hour_key = data["hourKey"]
+if date_key not in history:
+    history[date_key] = {}
 
-          // 気象情報欄に理由（冬将軍到来 等）を反映
-          let wStatusRaw = r.weatherStatus ?? "--";
-          const rowReason = r.irregularReason || alertReason;
-          if (rowReason && wStatusRaw !== "--" && !wStatusRaw.includes(rowReason)) {
-            wStatusRaw = `⚠ ${rowReason}（${wStatusRaw}）`;
-          } else if (rowReason && wStatusRaw === "--") {
-            wStatusRaw = `⚠ ${rowReason}`;
-          }
+history[date_key][hour_key] = {
+    "updatedAt": data["updatedAt"],
+    "weatherSlot": slot_key,
+    "tide": data["tide"],
+    "moon": data["moon"],
+    "pressure": data["pressure"],
+    "weatherStatus": data["weatherStatus"],
+    "irregularReason": data["irregularReason"],
+    "weather": data["weather"],
+    "temp": data["temp"],
+    "pop": data["pop"],
+    "rain": data["rain"],
+    "wind": data["wind"],
+    "setagawaFlow": data["setagawaFlow"],
+    "biwakoLevel": data["biwakoLevel"],
+    "amagaseFlow": data["amagaseFlow"],
+    "amagaseStorage": data["amagaseStorage"],
+    "amagaseInflow": data["amagaseInflow"],
+    "hirakataLevel": data["hirakataLevel"],
+    "hirakataWaterTemp": data["hirakataWaterTemp"],
+    "hirakataTurbidity": data["hirakataTurbidity"],
+    "hirakataDO": data["hirakataDO"],
+    "hirakataUpdatedAt": data["hirakataUpdatedAt"]
+}
 
-          const wStatus    = escapeHtml(wStatusRaw);
-          const weather    = escapeHtml(r.weather ?? "--");
-          const temp       = escapeHtml(r.temp ?? "--");
-          const pop        = escapeHtml(r.pop ?? "--");
-          const rain       = escapeHtml(r.rain ?? "--");
-          const wind       = escapeHtml(r.wind ?? "--");
+if data["irregularReason"]:
+    history[date_key]["irregularAlertReason"] = data["irregularReason"]
 
-          const btnCls = rowReason ? "w-status-link alert-status" : "w-status-link";
-          const statusCell = wStatusRaw !== "--"
-            ? `<button type="button" class="${btnCls}" data-date="${escapeHtml(dt)}" data-slot="${escapeHtml(slotKey)}">${wStatus}</button>`
-            : "--";
+if "weatherReports" not in history[date_key]:
+    history[date_key]["weatherReports"] = {}
+history[date_key]["weatherReports"][slot_key] = weather_report_snapshot
 
-          rowsHtml += `<tr>
-            <td>${formatAmPmHour(hk)}</td>
-            <td>${setagawa}</td>
-            <td>${biwako}</td>
-            <td>${damStorage}</td>
-            <td>${damFlow}</td>
-            <td>${damInflow}</td>
-            <td>${hLevel}</td>
-            <td>${hTemp}</td>
-            <td>${hTurb}</td>
-            <td>${hDO}</td>
-            <td>${tide}</td>
-            <td>${moon}</td>
-            <td>${press}</td>
-            <td>${statusCell}</td>
-            <td>${weather}</td>
-            <td>${temp}</td>
-            <td>${pop}</td>
-            <td>${rain}</td>
-            <td>${wind}</td>
-          </tr>`;
-        });
+for fut_date, r_list in irregular_reasons_by_date.items():
+    if fut_date != date_key:
+        if fut_date not in history:
+            history[fut_date] = {}
+        history[fut_date]["irregularAlertReason"] = "・".join(r_list)
 
-        const cardCls = hasAlert ? "day-card has-alert" : "day-card";
-        const reasonBadgeHtml = hasAlert
-          ? `<span class="day-alert-badge">⚠ ${escapeHtml(alertReason)}</span>`
-          : "";
+with open(history_path, "w", encoding="utf-8") as f:
+    json.dump(history, f, ensure_ascii=False, indent=2)
 
-        html += `
-          <div class="${cardCls}">
-            <div class="day-header">
-              <div class="day-title">
-                <span class="acc-arrow">▶</span>
-                <span>${formatDateTitle(dt)}</span>
-                ${reasonBadgeHtml}
-              </div>
-              <div class="day-count">${hourKeys.length}件</div>
-            </div>
-            <div class="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>日付 / 時間</th>
-                    <th>瀬田川洗堰<br>全放流量</th>
-                    <th>琵琶湖<br>水位</th>
-                    <th>天ケ瀬ダム<br>貯水率</th>
-                    <th>天ケ瀬ダム<br>放流量</th>
-                    <th>天ケ瀬ダム<br>流入量</th>
-                    <th>枚方<br>水位</th>
-                    <th>枚方<br>水温</th>
-                    <th>枚方<br>濁度</th>
-                    <th>枚方<br>DO</th>
-                    <th>潮周り</th>
-                    <th>月齢</th>
-                    <th>気圧</th>
-                    <th>気象情報</th>
-                    <th>天候</th>
-                    <th>気温</th>
-                    <th>降水%</th>
-                    <th>降水量</th>
-                    <th>風</th>
-                  </tr>
-                </thead>
-                <tbody>${rowsHtml}</tbody>
-              </table>
-            </div>
-          </div>`;
-      });
-
-      container.innerHTML = html;
-
-      container.querySelectorAll(".day-header").forEach(header => {
-        header.addEventListener("click", () => {
-          const body = header.nextElementSibling;
-          const arrow = header.querySelector(".acc-arrow");
-          if (body.style.display === "block") {
-            body.style.display = "none";
-            if (arrow) arrow.textContent = "▶";
-          } else {
-            body.style.display = "block";
-            if (arrow) arrow.textContent = "▼";
-          }
-        });
-      });
-
-      container.querySelectorAll(".w-status-link").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          openWeatherModal(btn.dataset.date, btn.dataset.slot);
-        });
-      });
-    }
-
-    function exportCSV() {
-      const matchedDates = Object.keys(allHistory)
-        .filter(dt => dt.startsWith(currentYm + "-") && Object.keys(allHistory[dt] || {}).some(k => k.includes(":")))
-        .sort();
-      const headers = [
-        "日付", "時間",
-        "瀬田川洗堰全放流量", "琵琶湖水位",
-        "天ケ瀬ダム貯水率", "天ケ瀬ダム放流量", "天ケ瀬ダム流入量",
-        "枚方水位", "枚方水温", "枚方濁度", "枚方DO",
-        "潮周り", "月齢", "気圧", "気象情報", "天候", "気温", "降水%", "降水量", "風"
-      ];
-      const lines = [headers.join(",")];
-
-      matchedDates.forEach(dt => {
-        const dayObj = allHistory[dt] || {};
-        const alertReason = getDateAlertReason(dt);
-        Object.keys(dayObj).filter(k => k.includes(":")).sort().forEach(hk => {
-          const r = dayObj[hk] || {};
-          const biwakoVal = (r.biwakoLevel !== undefined && r.biwakoLevel !== null && r.biwakoLevel !== "--") ? `${r.biwakoLevel} cm` : "";
-          let wStatusCsv = r.weatherStatus ?? "";
-          const rowReason = r.irregularReason || alertReason;
-          if (rowReason && wStatusCsv && !wStatusCsv.includes(rowReason)) {
-            wStatusCsv = `⚠ ${rowReason}（${wStatusCsv}）`;
-          } else if (rowReason && !wStatusCsv) {
-            wStatusCsv = `⚠ ${rowReason}`;
-          }
-
-          const row = [
-            dt,
-            hk,
-            r.setagawaFlow ?? "",
-            biwakoVal,
-            r.amagaseStorage ?? "",
-            r.amagaseFlow ?? "",
-            r.amagaseInflow ?? "",
-            r.hirakataLevel ?? "",
-            r.hirakataWaterTemp ?? "",
-            r.hirakataTurbidity ?? "",
-            r.hirakataDO ?? "",
-            r.tide ?? "",
-            r.moon ?? "",
-            r.pressure ?? "",
-            wStatusCsv,
-            r.weather ?? "",
-            r.temp ?? "",
-            r.pop ?? "",
-            r.rain ?? "",
-            r.wind ?? ""
-          ].map(v => `"${String(v).replace(/"/g, '""')}"`);
-          lines.push(row.join(","));
-        });
-      });
-
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `yodogawa_history_${currentYm || "all"}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    async function initHistory() {
-      try {
-        const [histRes, predMap] = await Promise.all([
-          fetch("./history.json?t=" + Date.now(), { cache: "no-store" }),
-          fetchLivePredictedReasons()
-        ]);
-        if (histRes.ok) {
-          allHistory = await histRes.json();
-        }
-        livePredictedReasons = predMap || {};
-      } catch (e) {
-        console.error("history load error:", e);
-      }
-
-      const yearSelect = document.getElementById("select-year");
-      const monthSelect = document.getElementById("select-month");
-
-      populateYearOptions();
-      populateMonthOptions(yearSelect.value, null);
-      renderMonthData(monthSelect.value);
-
-      yearSelect.addEventListener("change", () => {
-        const prevMonthPart = monthSelect.value.split("-")[1];
-        populateMonthOptions(yearSelect.value, prevMonthPart);
-        renderMonthData(monthSelect.value);
-      });
-
-      monthSelect.addEventListener("change", () => {
-        renderMonthData(monthSelect.value);
-      });
-    }
-
-    document.getElementById("btn-export-csv").addEventListener("click", exportCSV);
-    document.getElementById("btn-modal-close").addEventListener("click", closeWeatherModal);
-    document.getElementById("weather-modal").addEventListener("click", (e) => {
-      if (e.target.id === "weather-modal") closeWeatherModal();
-    });
-
-    initHistory();
-  </script>
-</body>
-</html>
+print("Saved:", data["updatedAt"], "slot:", slot_key, "irregular:", data["irregularReason"])
