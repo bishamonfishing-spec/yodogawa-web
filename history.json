@@ -1261,8 +1261,8 @@
       "17-23": {
         "slotKey": "17-23",
         "slotLabel": "PM17:00〜23:59（当日17:00発表基準）",
-        "capturedAt": "2026-12-23 21:10",
-        "analysisText": "気圧は1025hPaで推移しており、目先6時間は緩やかな下降傾向（-1.5hPa）です。 地上風は北東 1.7m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は9.3℃（露点温度8.1℃・湿潤な空気）、全雲量は88%で厚い雲に覆われ日較差が抑えられています（降水確率86%）。 向こう7日間の気圧振幅は19hPa（ピーク: 12/23の1028hPa ／ ボトム: 12/26の1009hPa）と予想され、12/26前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-23 22:15",
+        "analysisText": "気圧は1025hPaで推移しており、目先6時間は緩やかな下降傾向（-1.7hPa）です。 地上風は北西 0.6m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は8.6℃（露点温度8.0℃・湿潤な空気）、全雲量は89%で厚い雲に覆われ日較差が抑えられています（降水確率96%）。 向こう7日間の気圧振幅は19hPa（ピーク: 12/23の1028hPa ／ ボトム: 12/26の1009hPa）と予想され、12/26前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/23(水)",
@@ -1270,7 +1270,7 @@
             "tempMax": "12.5",
             "tempMin": "4.2",
             "popMax": "100%",
-            "windText": "北東 1.7m/s",
+            "windText": "北東 1.6m/s",
             "noonPress": 1028,
             "pressDiff": null
           },
@@ -1281,8 +1281,8 @@
             "tempMin": "6.7",
             "popMax": "100%",
             "windText": "北西 2.6m/s",
-            "noonPress": 1023,
-            "pressDiff": -5
+            "noonPress": 1024,
+            "pressDiff": -4
           },
           {
             "dateLabel": "12/25(金)",
@@ -1292,47 +1292,47 @@
             "popMax": "100%",
             "windText": "北東 2.1m/s",
             "noonPress": 1012,
-            "pressDiff": -11
+            "pressDiff": -12
           },
           {
             "dateLabel": "12/26(土)",
             "weatherLabel": "⛈ 雷雨",
             "tempMax": "7.1",
-            "tempMin": "0.2",
+            "tempMin": "-0.2",
             "popMax": "75%",
-            "windText": "西 3.0m/s",
+            "windText": "西 3.1m/s",
             "noonPress": 1009,
             "pressDiff": -3
           },
           {
             "dateLabel": "12/27(日)",
-            "weatherLabel": "☀ 快晴",
-            "tempMax": "5.7",
-            "tempMin": "-0.4",
+            "weatherLabel": "🌤 晴れ",
+            "tempMax": "5.3",
+            "tempMin": "-0.6",
             "popMax": "8%",
-            "windText": "西 4.3m/s",
-            "noonPress": 1018,
-            "pressDiff": 9
+            "windText": "西 4.2m/s",
+            "noonPress": 1019,
+            "pressDiff": 10
           },
           {
             "dateLabel": "12/28(月)",
-            "weatherLabel": "🌤 晴れ",
-            "tempMax": "8.5",
-            "tempMin": "-1.0",
+            "weatherLabel": "☁ 曇り",
+            "tempMax": "8.4",
+            "tempMin": "-1.2",
             "popMax": "8%",
-            "windText": "西 4.1m/s",
-            "noonPress": 1023,
-            "pressDiff": 5
+            "windText": "南西 4.4m/s",
+            "noonPress": 1022,
+            "pressDiff": 3
           },
           {
             "dateLabel": "12/29(火)",
             "weatherLabel": "🌤 晴れ",
-            "tempMax": "10.2",
-            "tempMin": "0.9",
+            "tempMax": "10.3",
+            "tempMin": "2.3",
             "popMax": "10%",
-            "windText": "西 3.9m/s",
-            "noonPress": 1023,
-            "pressDiff": 0
+            "windText": "西 4.1m/s",
+            "noonPress": 1021,
+            "pressDiff": -1
           }
         ],
         "jmaWeekly": [
@@ -1850,6 +1850,30 @@
       "hirakataTurbidity": "6.4度",
       "hirakataDO": "10.3mg/L",
       "hirakataUpdatedAt": "12/23 21:00"
+    },
+    "22:00": {
+      "updatedAt": "12/23 22:15",
+      "weatherSlot": "17-23",
+      "tide": "大潮",
+      "moon": "満月(14.2)",
+      "pressure": "1025hPa",
+      "weatherStatus": "● 気圧の谷",
+      "irregularReason": "",
+      "weather": "🌧",
+      "temp": "8.6℃",
+      "pop": "96%",
+      "rain": "4.2mm",
+      "wind": "北西↘0.6m/s",
+      "setagawaFlow": "100",
+      "biwakoLevel": "6",
+      "amagaseFlow": "104.47",
+      "amagaseStorage": "48.45%【9691 (20000 x 10³m³)】",
+      "amagaseInflow": "106.65",
+      "hirakataLevel": "-3.64",
+      "hirakataWaterTemp": "12.1°C",
+      "hirakataTurbidity": "6.5度",
+      "hirakataDO": "10.3mg/L",
+      "hirakataUpdatedAt": "12/23 22:00"
     }
   },
   "2026-12-28": {
