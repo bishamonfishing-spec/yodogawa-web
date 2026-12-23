@@ -1173,13 +1173,13 @@
       "11-16": {
         "slotKey": "11-16",
         "slotLabel": "AM11:00〜PM16:59（当日11:00発表基準）",
-        "capturedAt": "2026-12-23 13:22",
-        "analysisText": "気圧は1027hPaで、直近3時間で-3.1hPa下降しており、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北 0.8m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は11.3℃（露点温度4.0℃・適度な湿度）、全雲量は75%で雲が点在する空模様です（降水確率0%）。 向こう7日間の気圧振幅は17hPa（ピーク: 12/23の1028hPa ／ ボトム: 12/26の1011hPa）と予想され、12/26前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-23 14:21",
+        "analysisText": "気圧は1027hPaで、直近3時間で-2.8hPa下降しており、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は東 0.7m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は12.1℃（露点温度4.4℃・適度な湿度）、全雲量は63%で雲が点在する空模様です（降水確率0%）。 向こう7日間の気圧振幅は19hPa（ピーク: 12/23の1028hPa ／ ボトム: 12/26の1009hPa）と予想され、12/26前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/23(水)",
             "weatherLabel": "🌧 雨",
-            "tempMax": "12.0",
+            "tempMax": "12.4",
             "tempMin": "4.2",
             "popMax": "92%",
             "windText": "北東 1.3m/s",
@@ -1189,31 +1189,31 @@
           {
             "dateLabel": "12/24(木)",
             "weatherLabel": "🌧 雨",
-            "tempMax": "14.5",
-            "tempMin": "6.2",
+            "tempMax": "14.4",
+            "tempMin": "6.4",
             "popMax": "88%",
-            "windText": "北西 2.3m/s",
+            "windText": "北西 2.4m/s",
             "noonPress": 1024,
             "pressDiff": -4
           },
           {
             "dateLabel": "12/25(金)",
             "weatherLabel": "🌧 雨",
-            "tempMax": "8.6",
-            "tempMin": "6.3",
+            "tempMax": "9.0",
+            "tempMin": "6.5",
             "popMax": "100%",
-            "windText": "東 2.6m/s",
-            "noonPress": 1014,
-            "pressDiff": -10
+            "windText": "北東 2.1m/s",
+            "noonPress": 1012,
+            "pressDiff": -12
           },
           {
             "dateLabel": "12/26(土)",
             "weatherLabel": "⛈ 雷雨",
-            "tempMax": "6.9",
+            "tempMax": "7.1",
             "tempMin": "0.4",
             "popMax": "71%",
-            "windText": "西 3.8m/s",
-            "noonPress": 1011,
+            "windText": "西 3.0m/s",
+            "noonPress": 1009,
             "pressDiff": -3
           },
           {
@@ -1224,7 +1224,7 @@
             "popMax": "22%",
             "windText": "西 4.5m/s",
             "noonPress": 1018,
-            "pressDiff": 7
+            "pressDiff": 9
           },
           {
             "dateLabel": "12/28(月)",
@@ -1570,6 +1570,30 @@
       "hirakataTurbidity": "6.3度",
       "hirakataDO": "10.5mg/L",
       "hirakataUpdatedAt": "12/23 13:00"
+    },
+    "14:00": {
+      "updatedAt": "12/23 14:21",
+      "weatherSlot": "11-16",
+      "tide": "大潮",
+      "moon": "満月(13.8)",
+      "pressure": "1027hPa",
+      "weatherStatus": "● 気圧の谷",
+      "irregularReason": "",
+      "weather": "🌤",
+      "temp": "12.1℃",
+      "pop": "0%",
+      "rain": "0.0mm",
+      "wind": "東←0.7m/s",
+      "setagawaFlow": "100",
+      "biwakoLevel": "6",
+      "amagaseFlow": "103.45",
+      "amagaseStorage": "48.27%【9655 (20000 x 10³m³)】",
+      "amagaseInflow": "106.81",
+      "hirakataLevel": "-3.63",
+      "hirakataWaterTemp": "11.8°C",
+      "hirakataTurbidity": "6.3度",
+      "hirakataDO": "10.5mg/L",
+      "hirakataUpdatedAt": "12/23 14:00"
     }
   }
 }
