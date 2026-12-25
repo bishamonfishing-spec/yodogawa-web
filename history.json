@@ -1922,7 +1922,7 @@
       "00-10": {
         "slotKey": "00-10",
         "slotLabel": "AM00:00〜10:59（前日17:00発表基準）",
-        "capturedAt": "2026-12-26 01:09",
+        "capturedAt": "2026-12-26 01:53",
         "analysisText": "気圧は1011hPaで推移しており、目先6時間は緩やかな上昇傾向（+1.6hPa）です。 地上風は西の風2.9m/sで、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は6.9℃（露点温度-1.8℃・空気が乾燥）、全雲量は34%で雲が点在する空模様です（降水確率0%）。 向こう7日間の気圧振幅は26hPa（ピーク: 12/30の1024hPa ／ ボトム: 1/1の998hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
@@ -2009,10 +2009,10 @@
       }
     },
     "01:00": {
-      "updatedAt": "12/26 01:09",
+      "updatedAt": "12/26 01:53",
       "weatherSlot": "00-10",
       "tide": "大潮",
-      "moon": "満月(16.6)",
+      "moon": "満月(16.7)",
       "pressure": "1011hPa",
       "weatherStatus": "⚠ 雷を伴",
       "irregularReason": "",
@@ -2023,9 +2023,9 @@
       "wind": "西→2.9m/s",
       "setagawaFlow": "100",
       "biwakoLevel": "6",
-      "amagaseFlow": "104.27",
-      "amagaseStorage": "52.26%【10453 (20000 x 10³m³)】",
-      "amagaseInflow": "110.68",
+      "amagaseFlow": "104.23",
+      "amagaseStorage": "52.39%【10478 (20000 x 10³m³)】",
+      "amagaseInflow": "110.67",
       "hirakataLevel": "-3.59",
       "hirakataWaterTemp": "11.5°C",
       "hirakataTurbidity": "19.4度",
