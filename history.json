@@ -1922,26 +1922,26 @@
       "00-10": {
         "slotKey": "00-10",
         "slotLabel": "AM00:00〜10:59（前日17:00発表基準）",
-        "capturedAt": "2026-12-26 03:19",
-        "analysisText": "気圧は1010hPaで推移しており、目先6時間は緩やかな上昇傾向（+3.2hPa）です。 地上風は西 2.5m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は5.7℃（露点温度-1.2℃・適度な湿度）、全雲量は13%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です。 向こう7日間の気圧振幅は26hPa（ピーク: 12/30の1024hPa ／ ボトム: 1/1の998hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-26 04:16",
+        "analysisText": "気圧は1010hPaで推移しており、目先6時間は緩やかな上昇傾向（+3.4hPa）です。 地上風は西 2.4m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は4.7℃（露点温度-1.5℃・適度な湿度）、全雲量は22%で雲が点在する空模様です（降水確率1%）。 向こう7日間の気圧振幅は26hPa（ピーク: 12/30の1024hPa ／ ボトム: 1/1の998hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/26(土)",
             "weatherLabel": "🌧 雨",
-            "tempMax": "7.7",
-            "tempMin": "0.6",
+            "tempMax": "7.4",
+            "tempMin": "0.5",
             "popMax": "82%",
-            "windText": "西 2.8m/s",
+            "windText": "西 3.9m/s",
             "noonPress": 1013,
             "pressDiff": null
           },
           {
             "dateLabel": "12/27(日)",
-            "weatherLabel": "☀ 快晴",
+            "weatherLabel": "🌤 晴れ",
             "tempMax": "4.7",
             "tempMin": "-0.1",
             "popMax": "4%",
-            "windText": "西 3.8m/s",
+            "windText": "西 3.9m/s",
             "noonPress": 1020,
             "pressDiff": 7
           },
@@ -2079,6 +2079,30 @@
       "hirakataTurbidity": "16.8度",
       "hirakataDO": "10.0mg/L",
       "hirakataUpdatedAt": "12/26 03:00"
+    },
+    "04:00": {
+      "updatedAt": "12/26 04:16",
+      "weatherSlot": "00-10",
+      "tide": "中潮",
+      "moon": "満月(16.8)",
+      "pressure": "1010hPa",
+      "weatherStatus": "⚠ 雷を伴",
+      "irregularReason": "",
+      "weather": "🌤",
+      "temp": "4.7℃",
+      "pop": "1%",
+      "rain": "0.0mm",
+      "wind": "西→2.4m/s",
+      "setagawaFlow": "100",
+      "biwakoLevel": "6",
+      "amagaseFlow": "104.16",
+      "amagaseStorage": "52.58%【10516 (20000 x 10³m³)】",
+      "amagaseInflow": "107.69",
+      "hirakataLevel": "-3.60",
+      "hirakataWaterTemp": "11.1°C",
+      "hirakataTurbidity": "16.4度",
+      "hirakataDO": "10.1mg/L",
+      "hirakataUpdatedAt": "12/26 04:00"
     }
   },
   "2026-12-27": {
