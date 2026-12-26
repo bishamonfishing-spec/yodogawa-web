@@ -1922,14 +1922,14 @@
       "00-10": {
         "slotKey": "00-10",
         "slotLabel": "AM00:00〜10:59（前日17:00発表基準）",
-        "capturedAt": "2026-12-26 09:18",
-        "analysisText": "気圧は1013hPaで推移しており、目先6時間は横ばい圏内（-0.4hPa）です。 地上風は西 1.9m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は4.5℃（露点温度0.1℃・適度な湿度）、全雲量は35%で雲が点在する空模様です（降水確率8%）。 向こう7日間の気圧振幅は21hPa（ピーク: 12/30の1024hPa ／ ボトム: 1/1の1003hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-26 10:34",
+        "analysisText": "気圧は1014hPaで推移しており、目先6時間は横ばい圏内（-0.5hPa）です。 地上風は西 2.3m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は4.4℃（露点温度0.7℃・適度な湿度）、全雲量は66%で雲が点在する空模様です（降水確率18%）。 向こう7日間の気圧振幅は22hPa（ピーク: 12/30の1025hPa ／ ボトム: 1/1の1003hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/26(土)",
             "weatherLabel": "🌧 雨",
             "tempMax": "7.4",
-            "tempMin": "1.0",
+            "tempMin": "1.2",
             "popMax": "84%",
             "windText": "西 3.9m/s",
             "noonPress": 1013,
@@ -1937,13 +1937,13 @@
           },
           {
             "dateLabel": "12/27(日)",
-            "weatherLabel": "☀ 快晴",
-            "tempMax": "4.6",
+            "weatherLabel": "🌤 晴れ",
+            "tempMax": "4.7",
             "tempMin": "-0.2",
             "popMax": "2%",
-            "windText": "西 3.7m/s",
-            "noonPress": 1020,
-            "pressDiff": 7
+            "windText": "西 3.8m/s",
+            "noonPress": 1021,
+            "pressDiff": 8
           },
           {
             "dateLabel": "12/28(月)",
@@ -1953,13 +1953,13 @@
             "popMax": "8%",
             "windText": "南西 2.9m/s",
             "noonPress": 1022,
-            "pressDiff": 2
+            "pressDiff": 1
           },
           {
             "dateLabel": "12/29(火)",
             "weatherLabel": "🌧 雨",
-            "tempMax": "10.0",
-            "tempMin": "2.7",
+            "tempMax": "9.6",
+            "tempMin": "1.7",
             "popMax": "13%",
             "windText": "西 3.3m/s",
             "noonPress": 1022,
@@ -1968,22 +1968,22 @@
           {
             "dateLabel": "12/30(水)",
             "weatherLabel": "☁ 曇り",
-            "tempMax": "8.8",
-            "tempMin": "0.4",
+            "tempMax": "8.9",
+            "tempMin": "0.1",
             "popMax": "0%",
-            "windText": "北西 3.9m/s",
-            "noonPress": 1024,
-            "pressDiff": 2
+            "windText": "北西 3.8m/s",
+            "noonPress": 1025,
+            "pressDiff": 3
           },
           {
             "dateLabel": "12/31(木)",
             "weatherLabel": "🌦 にわか雨",
-            "tempMax": "9.5",
-            "tempMin": "-0.3",
+            "tempMax": "10.5",
+            "tempMin": "-0.2",
             "popMax": "98%",
-            "windText": "北東 3.8m/s",
-            "noonPress": 1020,
-            "pressDiff": -4
+            "windText": "北東 3.9m/s",
+            "noonPress": 1019,
+            "pressDiff": -6
           },
           {
             "dateLabel": "1/1(金)",
@@ -1993,7 +1993,7 @@
             "popMax": "100%",
             "windText": "西 6.6m/s",
             "noonPress": 1003,
-            "pressDiff": -17
+            "pressDiff": -16
           }
         ],
         "jmaWeekly": [
@@ -2223,6 +2223,30 @@
       "hirakataTurbidity": "16.9度",
       "hirakataDO": "10.3mg/L",
       "hirakataUpdatedAt": "12/26 09:00"
+    },
+    "10:00": {
+      "updatedAt": "12/26 10:34",
+      "weatherSlot": "00-10",
+      "tide": "中潮",
+      "moon": "満月(17.1)",
+      "pressure": "1014hPa",
+      "weatherStatus": "⚠ 雷を伴",
+      "irregularReason": "",
+      "weather": "🌤",
+      "temp": "4.4℃",
+      "pop": "18%",
+      "rain": "0.0mm",
+      "wind": "西→2.3m/s",
+      "setagawaFlow": "100",
+      "biwakoLevel": "6",
+      "amagaseFlow": "104.53",
+      "amagaseStorage": "53.41%【10683 (20000 x 10³m³)】",
+      "amagaseInflow": "109.73",
+      "hirakataLevel": "-3.63",
+      "hirakataWaterTemp": "10.6°C",
+      "hirakataTurbidity": "16.4度",
+      "hirakataDO": "10.3mg/L",
+      "hirakataUpdatedAt": "12/26 10:00"
     }
   },
   "2026-12-27": {
