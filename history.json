@@ -2767,9 +2767,80 @@
       "00-10": {
         "slotKey": "00-10",
         "slotLabel": "AM00:00〜10:59（前日17:00発表基準）",
-        "capturedAt": "2026-12-27 08:00",
-        "analysisText": "",
-        "dailyForecast": [],
+        "capturedAt": "2026-12-27 08:43",
+        "analysisText": "低気圧の東進に伴い直近3時間で+2.7hPaと急上昇（現在1021hPa）しており、西高東低の冬型気圧配置や大陸高気圧の張り出しへ移行しています。 地上風は西の風2.8m/sで、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は0.4℃（露点温度-7.6℃・空気が乾燥）、全雲量は0%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です。 向こう7日間の気圧振幅は22hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1004hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "dailyForecast": [
+          {
+            "dateLabel": "12/27(日)",
+            "weatherLabel": "🌤 晴れ",
+            "tempMax": "4.7",
+            "tempMin": "0.2",
+            "popMax": "6%",
+            "windText": "西 4.0m/s",
+            "noonPress": 1020,
+            "pressDiff": null
+          },
+          {
+            "dateLabel": "12/28(月)",
+            "weatherLabel": "🌧 雨",
+            "tempMax": "8.9",
+            "tempMin": "-1.2",
+            "popMax": "12%",
+            "windText": "南西 3.1m/s",
+            "noonPress": 1022,
+            "pressDiff": 2
+          },
+          {
+            "dateLabel": "12/29(火)",
+            "weatherLabel": "☁ 曇り",
+            "tempMax": "10.9",
+            "tempMin": "4.1",
+            "popMax": "4%",
+            "windText": "西 2.9m/s",
+            "noonPress": 1020,
+            "pressDiff": -2
+          },
+          {
+            "dateLabel": "12/30(水)",
+            "weatherLabel": "☁ 曇り",
+            "tempMax": "8.3",
+            "tempMin": "-0.1",
+            "popMax": "0%",
+            "windText": "北西 3.0m/s",
+            "noonPress": 1026,
+            "pressDiff": 6
+          },
+          {
+            "dateLabel": "12/31(木)",
+            "weatherLabel": "🌦 にわか雨",
+            "tempMax": "11.6",
+            "tempMin": "0.6",
+            "popMax": "98%",
+            "windText": "北東 3.4m/s",
+            "noonPress": 1019,
+            "pressDiff": -7
+          },
+          {
+            "dateLabel": "1/1(金)",
+            "weatherLabel": "🌦 にわか雨",
+            "tempMax": "11.5",
+            "tempMin": "0.7",
+            "popMax": "96%",
+            "windText": "西 7.8m/s",
+            "noonPress": 1004,
+            "pressDiff": -15
+          },
+          {
+            "dateLabel": "1/2(土)",
+            "weatherLabel": "⛈ 雷雨",
+            "tempMax": "5.5",
+            "tempMin": "0.5",
+            "popMax": "7%",
+            "windText": "西 5.7m/s",
+            "noonPress": 1015,
+            "pressDiff": 11
+          }
+        ],
         "jmaWeekly": [
           "発表日時: 2026-12-26 17:00（気象庁 大阪管区気象台 週間天気予報）",
           "・12/27(日)：降水確率 --% ／ 最低 --℃・最高 --℃",
@@ -2951,28 +3022,28 @@
       "hirakataUpdatedAt": "12/27 07:00"
     },
     "08:00": {
-      "updatedAt": "12/27 08:00",
+      "updatedAt": "12/27 08:43",
       "weatherSlot": "00-10",
       "tide": "中潮",
       "moon": "満月(18.1)",
-      "pressure": "----hPa",
+      "pressure": "1021hPa",
       "weatherStatus": "⚠ 雷を伴",
       "irregularReason": "",
-      "weather": "--",
-      "temp": "--",
-      "pop": "--",
-      "rain": "--",
-      "wind": "--",
+      "weather": "☀",
+      "temp": "0.4℃",
+      "pop": "0%",
+      "rain": "0.0mm",
+      "wind": "西→2.8m/s",
       "setagawaFlow": "100",
       "biwakoLevel": "6",
-      "amagaseFlow": "101.36",
-      "amagaseStorage": "54.98%【10996 (20000 x 10³m³)】",
-      "amagaseInflow": "108.07",
-      "hirakataLevel": "-3.59",
-      "hirakataWaterTemp": "9.1°C",
-      "hirakataTurbidity": "10.7度",
-      "hirakataDO": "10.4mg/L",
-      "hirakataUpdatedAt": "12/27 07:00"
+      "amagaseFlow": "101.54",
+      "amagaseStorage": "55.11%【11022 (20000 x 10³m³)】",
+      "amagaseInflow": "108.44",
+      "hirakataLevel": "-3.58",
+      "hirakataWaterTemp": "9.0°C",
+      "hirakataTurbidity": "8.6度",
+      "hirakataDO": "10.5mg/L",
+      "hirakataUpdatedAt": "12/27 08:00"
     }
   },
   "2026-12-23": {
