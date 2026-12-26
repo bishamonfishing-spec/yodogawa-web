@@ -2010,8 +2010,8 @@
       "11-16": {
         "slotKey": "11-16",
         "slotLabel": "AM11:00〜PM16:59（当日11:00発表基準）",
-        "capturedAt": "2026-12-26 12:15",
-        "analysisText": "気圧は1013hPaで推移しており、目先6時間は緩やかな上昇傾向（+2.4hPa）です。 地上風は北西 2.2m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は4.6℃（露点温度-0.6℃・適度な湿度）、全雲量は69%で雲が点在する空模様です（降水確率59%）。 向こう7日間の気圧振幅は22hPa（ピーク: 12/30の1025hPa ／ ボトム: 1/1の1003hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-26 13:16",
+        "analysisText": "気圧は1012hPaで推移しており、目先6時間は緩やかな上昇傾向（+3.3hPa）です。 地上風は北西 2.4m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は4.4℃（露点温度-0.8℃・適度な湿度）、全雲量は71%で雲が点在する空模様です（降水確率69%）。 向こう7日間の気圧振幅は22hPa（ピーク: 12/30の1025hPa ／ ボトム: 1/1の1003hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/26(土)",
@@ -2383,6 +2383,30 @@
       "hirakataTurbidity": "14.2度",
       "hirakataDO": "10.5mg/L",
       "hirakataUpdatedAt": "12/26 12:00"
+    },
+    "13:00": {
+      "updatedAt": "12/26 13:16",
+      "weatherSlot": "11-16",
+      "tide": "中潮",
+      "moon": "満月(17.2)",
+      "pressure": "1012hPa",
+      "weatherStatus": "⚠ 雷を伴",
+      "irregularReason": "",
+      "weather": "🌤",
+      "temp": "4.4℃",
+      "pop": "69%",
+      "rain": "0.0mm",
+      "wind": "北西↘2.4m/s",
+      "setagawaFlow": "100",
+      "biwakoLevel": "6",
+      "amagaseFlow": "104.64",
+      "amagaseStorage": "53.80%【10761 (20000 x 10³m³)】",
+      "amagaseInflow": "111.32",
+      "hirakataLevel": "-3.62",
+      "hirakataWaterTemp": "10.8°C",
+      "hirakataTurbidity": "13.4度",
+      "hirakataDO": "10.6mg/L",
+      "hirakataUpdatedAt": "12/26 13:00"
     }
   },
   "2026-12-27": {
