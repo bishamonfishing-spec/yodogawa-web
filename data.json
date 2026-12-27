@@ -1,7 +1,7 @@
 {
-  "updatedAt": "12/27 14:17",
+  "updatedAt": "12/27 15:09",
   "dateKey": "2026-12-27",
-  "hourKey": "14:00",
+  "hourKey": "15:00",
   "weatherSlot": "11-16",
   "tide": "中潮",
   "moon": "満月(18.4)",
@@ -12,15 +12,15 @@
   "temp": "4.6℃",
   "pop": "0%",
   "rain": "0.0mm",
-  "wind": "西→3.2m/s",
+  "wind": "西→2.9m/s",
   "setagawaFlow": "100",
   "biwakoLevel": "6",
-  "amagaseFlow": "101.30",
-  "amagaseStorage": "55.96%【11192 (20000 x 10³m³)】",
-  "amagaseInflow": "108.83",
+  "amagaseFlow": "101.27",
+  "amagaseStorage": "56.03%【11205 (20000 x 10³m³)】",
+  "amagaseInflow": "108.82",
   "hirakataLevel": "-3.60",
   "hirakataWaterTemp": "9.9°C",
   "hirakataTurbidity": "8.2度",
   "hirakataDO": "11.0mg/L",
-  "hirakataUpdatedAt": "12/27 14:00"
+  "hirakataUpdatedAt": "12/27 15:00"
 }
