@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/28 08:00",
+  "updatedAt": "12/28 08:43",
   "dateKey": "2026-12-28",
   "hourKey": "08:00",
   "weatherSlot": "00-10",
@@ -9,18 +9,18 @@
   "weatherStatus": "⚠ 雷を伴",
   "irregularReason": "",
   "weather": "🌤",
-  "temp": "-0.3℃",
+  "temp": "-0.2℃",
   "pop": "0%",
   "rain": "0.0mm",
-  "wind": "南東↖0.4m/s",
+  "wind": "南東↖0.2m/s",
   "setagawaFlow": "100",
   "biwakoLevel": "6",
-  "amagaseFlow": "101.34",
-  "amagaseStorage": "58.05%【11609 (20000 x 10³m³)】",
-  "amagaseInflow": "105.48",
+  "amagaseFlow": "101.50",
+  "amagaseStorage": "58.18%【11636 (20000 x 10³m³)】",
+  "amagaseInflow": "108.73",
   "hirakataLevel": "-3.66",
-  "hirakataWaterTemp": "8.7°C",
-  "hirakataTurbidity": "6.8度",
+  "hirakataWaterTemp": "8.6°C",
+  "hirakataTurbidity": "6.5度",
   "hirakataDO": "10.7mg/L",
-  "hirakataUpdatedAt": "12/28 07:00"
+  "hirakataUpdatedAt": "12/28 08:00"
 }
