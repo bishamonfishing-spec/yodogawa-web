@@ -62,7 +62,6 @@ def calc_tide_and_moon(dt):
 def weather_emoji(code, precip=None):
     if code is None:
         return "--"
-    # 0.3mm未満の微弱な霧雨ノイズ（51〜55）は曇り扱いにして誤判定を防ぐ
     if 51 <= code <= 55 and (precip is None or precip < 0.3):
         return "☁"
     if code == 0:
@@ -174,10 +173,10 @@ def parse_jma_weekly_map(jma_fc):
                         try:
                             t_val = float(temps[i])
                             jmap.setdefault(d_key, {})
-                            if "T00:00" in td or "T09:00" in td:
-                                jmap[d_key]["tempMin"] = min(jmap[d_key].get("tempMin", t_val), t_val)
-                            if "T09:00" in td or "T12:00" in td:
-                                jmap[d_key]["tempMax"] = max(jmap[d_key].get("tempMax", t_val), t_val)
+                            if "T00:00" in td:
+                                jmap[d_key]["tempMin"] = t_val
+                            elif "T09:00" in td:
+                                jmap[d_key]["tempMax"] = t_val
                         except ValueError:
                             pass
 
@@ -585,22 +584,24 @@ jma_daily_map = {}
 slot_pops = []
 jma_lines = []
 try:
-    red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "大気の状態が不安定", "大気が非常に不安定", "雷雲", "雷を伴", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
-    orange = ["寒波", "強い寒気", "冬型の気圧配置", "南岸低気圧", "メイストーム", "春一番", "木枯らし", "梅雨前線", "秋雨前線", "夕立", "ゲリラ豪雨", "大雨", "大雪", "突風"]
-    yellow = ["放射冷却", "寒の戻り", "低気圧が接近", "低気圧の接近", "気圧の谷", "寒冷前線", "温暖前線", "停滞前線", "前線", "熱帯低気圧", "台風一過", "猛暑日", "酷暑", "強風", "黄砂", "フェーン現象", "移動性高気圧", "積雪"]
+    red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
+    orange = ["強い寒気", "冬型の気圧配置", "南岸低気圧", "メイストーム", "春一番", "木枯らし", "梅雨前線", "秋雨前線", "ゲリラ豪雨", "大雨", "大雪"]
+    yellow = ["放射冷却", "寒の戻り", "低気圧が接近", "低気圧の接近", "気圧の谷", "寒冷前線", "温暖前線", "停滞前線", "熱帯低気圧", "台風一過", "猛暑日", "酷暑", "強風", "黄砂", "フェーン現象", "移動性高気圧", "積雪"]
 
     jma_obj = json.loads(fetch_text("https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json"))
     overview = jma_obj.get("text", "").strip()
-    r = [k for k in red if k in overview]
-    o = [k for k in orange if k in overview]
-    y = [k for k in yellow if k in overview]
+    osaka_part = overview.split("大阪府では")[1].split("\n\n")[0] if "大阪府では" in overview else overview
+
+    r = [k for k in red if k in osaka_part]
+    o = [k for k in orange if k in osaka_part]
+    y = [k for k in yellow if k in osaka_part]
     if r:
         data["weatherStatus"] = f"⚠ {'・'.join(r[:2])}"
     elif o:
         data["weatherStatus"] = f"▲ {'・'.join(o[:2])}"
     elif y:
         data["weatherStatus"] = f"● {'・'.join(y[:2])}"
-    elif "高気圧に覆われ" in overview:
+    elif "高気圧に覆われ" in osaka_part:
         data["weatherStatus"] = "高気圧（安定）"
     else:
         data["weatherStatus"] = "平常"
@@ -684,7 +685,6 @@ try:
         data["weatherAnalysis"] = report_txt
         weather_report_snapshot["analysisText"] = report_txt
 
-        # 時間別テーブル用データ（前3時間〜先12時間）
         start_i = max(0, idx - 3)
         end_i = min(len(times), idx + 12)
         for i in range(start_i, end_i):
@@ -745,7 +745,6 @@ try:
                     if p_val > max_dp:
                         max_dp = p_val
             if day_w_label is None:
-                # 0.5mm以上のまとまった雨がある時間帯が2時間以上なければ、日中一番多い天気を採用
                 rain_hours = [lbl for lbl in day_labels if "雨" in lbl or "雪" in lbl or "雷" in lbl]
                 if len(rain_hours) >= 2:
                     day_w_label = Counter(rain_hours).most_common(1)[0][0]
