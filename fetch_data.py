@@ -130,8 +130,9 @@ def jma_weather_code_to_label(jma_code):
 
 def parse_jma_weekly_map(jma_fc):
     jmap = {}
+    slot_pops = []
     if not isinstance(jma_fc, list) or len(jma_fc) < 2:
-        return jmap
+        return jmap, slot_pops
 
     short_block = jma_fc[0]
     if short_block and "timeSeries" in short_block:
@@ -146,12 +147,33 @@ def parse_jma_weekly_map(jma_fc):
         if len(short_block["timeSeries"]) >= 2:
             ts1 = short_block["timeSeries"][1]
             if ts1 and "timeDefines" in ts1 and "areas" in ts1 and ts1["areas"]:
+                t_defs = ts1["timeDefines"]
                 pops = ts1["areas"][0].get("pops", [])
-                for i, td in enumerate(ts1["timeDefines"]):
+                for i, td in enumerate(t_defs):
                     d_key = td[:10]
                     if i < len(pops) and str(pops[i]).isdigit():
+                        p_int = int(pops[i])
                         cur_p = jmap.setdefault(d_key, {}).get("popMax", 0)
-                        jmap[d_key]["popMax"] = max(cur_p, int(pops[i]))
+                        jmap[d_key]["popMax"] = max(cur_p, p_int)
+                        start_dt = datetime.fromisoformat(td)
+                        end_dt = datetime.fromisoformat(t_defs[i + 1]) if (i + 1 < len(t_defs)) else (start_dt + timedelta(hours=6))
+                        slot_pops.append((start_dt.timestamp(), end_dt.timestamp(), p_int))
+        if len(short_block["timeSeries"]) >= 3:
+            ts2 = short_block["timeSeries"][2]
+            if ts2 and "timeDefines" in ts2 and "areas" in ts2 and ts2["areas"]:
+                temps = ts2["areas"][0].get("temps", [])
+                for i, td in enumerate(ts2["timeDefines"]):
+                    d_key = td[:10]
+                    if i < len(temps) and temps[i] != "":
+                        try:
+                            t_val = float(temps[i])
+                            jmap.setdefault(d_key, {})
+                            if "T00:00" in td or "T09:00" in td:
+                                jmap[d_key]["tempMin"] = min(jmap[d_key].get("tempMin", t_val), t_val)
+                            if "T09:00" in td or "T12:00" in td:
+                                jmap[d_key]["tempMax"] = max(jmap[d_key].get("tempMax", t_val), t_val)
+                        except ValueError:
+                            pass
 
     weekly_block = jma_fc[1]
     if weekly_block and "timeSeries" in weekly_block and len(weekly_block["timeSeries"]) >= 2:
@@ -182,7 +204,20 @@ def parse_jma_weekly_map(jma_fc):
                     jmap[d_key]["tempMax"] = float(max_s)
                 except ValueError:
                     pass
-    return jmap
+    return jmap, slot_pops
+
+def resolve_hourly_pop(iso_str, raw_pop, slot_pops, jma_daily_map):
+    if raw_pop is not None:
+        return raw_pop
+    dt_obj = datetime.fromisoformat(f"{iso_str}+09:00")
+    ts = dt_obj.timestamp()
+    for st, ed, p in slot_pops:
+        if st <= ts < ed:
+            return p
+    d_key = iso_str[:10]
+    if d_key in jma_daily_map and "popMax" in jma_daily_map[d_key]:
+        return jma_daily_map[d_key]["popMax"]
+    return None
 
 def wind_dir_name(deg):
     if deg is None:
@@ -284,7 +319,7 @@ def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key, jma
 
     return reasons_map
 
-def build_meteorological_report(hourly, cur_idx, daily):
+def build_meteorological_report(hourly, cur_idx, daily, slot_pops, jma_daily_map):
     press_list = hourly.get("pressure_msl", [])
     cur_press = press_list[cur_idx]
     prev3_press = press_list[cur_idx - 3] if cur_idx >= 3 else cur_press
@@ -297,7 +332,8 @@ def build_meteorological_report(hourly, cur_idx, daily):
     dir_name = wind_dir_name(wind_deg)
     temp_now = hourly.get("temperature_2m", [])[cur_idx]
     pop_list = hourly.get("precipitation_probability", [])
-    pop_now = pop_list[cur_idx] if cur_idx < len(pop_list) else None
+    raw_pop_now = pop_list[cur_idx] if cur_idx < len(pop_list) else None
+    pop_now = resolve_hourly_pop(hourly["time"][cur_idx], raw_pop_now, slot_pops, jma_daily_map)
     cloud_list = hourly.get("cloud_cover", [])
     dew_list = hourly.get("dew_point_2m", [])
     cloud_now = cloud_list[cur_idx] if cur_idx < len(cloud_list) else None
@@ -333,7 +369,7 @@ def build_meteorological_report(hourly, cur_idx, daily):
     if cloud_now is not None:
         thermo += f"、全雲量は{cloud_now}%で"
         if cloud_now <= 20:
-            thermo += "放射冷却や日射による昼夜の日較差が大きくなりやすい状況です。"
+            thermo += f"放射冷却や日射による昼夜の日較差が大きくなりやすい状況です{pop_str}。"
         elif cloud_now >= 80:
             thermo += f"厚い雲に覆われ日較差が抑えられています{pop_str}。"
         else:
@@ -499,6 +535,7 @@ for i in range(7):
 # 5. 気象庁 概況 ＆ 公式週間天気予報
 overview = ""
 jma_daily_map = {}
+slot_pops = []
 jma_lines = []
 try:
     red = ["線状降水帯", "台風", "爆弾低気圧", "急速に発達する低気圧", "暴風", "竜巻", "大気の状態が不安定", "大気が非常に不安定", "雷雲", "雷を伴", "記録的短時間大雨", "非常に激しい雨", "猛烈な雨"]
@@ -525,7 +562,7 @@ except Exception as e:
 
 try:
     jma_fc = json.loads(fetch_text("https://www.jma.go.jp/bosai/forecast/data/forecast/270000.json"))
-    jma_daily_map = parse_jma_weekly_map(jma_fc)
+    jma_daily_map, slot_pops = parse_jma_weekly_map(jma_fc)
     if isinstance(jma_fc, list) and len(jma_fc) >= 2:
         weekly_block = jma_fc[1]
         pub_time = weekly_block.get("reportDatetime", "")[:16].replace("T", " ")
@@ -537,15 +574,18 @@ try:
 
         jma_lines = [f"発表日時: {pub_time}（気象庁 大阪管区気象台 週間天気予報）"]
         for i, td in enumerate(t_defs):
+            d_key = td[:10]
+            fb = jma_daily_map.get(d_key, {})
             dt_d = datetime.fromisoformat(td)
             w_idx = (dt_d.weekday() + 1) % 7
             md = f"{dt_d.month}/{dt_d.day}({DAYS_JP[w_idx]})"
-            pop_v = area_w.get("pops", [])[i] if i < len(area_w.get("pops", [])) and area_w["pops"][i] != "" else "--"
+
+            raw_p = area_w.get("pops", [])[i] if i < len(area_w.get("pops", [])) and area_w["pops"][i] != "" else fb.get("popMax", "--")
             rel_v = area_w.get("reliabilities", [])[i] if i < len(area_w.get("reliabilities", [])) and area_w["reliabilities"][i] != "" else ""
-            min_v = area_t.get("tempsMin", [])[i] if i < len(area_t.get("tempsMin", [])) and area_t["tempsMin"][i] != "" else "--"
-            max_v = area_t.get("tempsMax", [])[i] if i < len(area_t.get("tempsMax", [])) and area_t["tempsMax"][i] != "" else "--"
+            raw_min = area_t.get("tempsMin", [])[i] if i < len(area_t.get("tempsMin", [])) and area_t["tempsMin"][i] != "" else fb.get("tempMin", "--")
+            raw_max = area_t.get("tempsMax", [])[i] if i < len(area_t.get("tempsMax", [])) and area_t["tempsMax"][i] != "" else fb.get("tempMax", "--")
             rel_str = f"［信頼度:{rel_v}］" if rel_v else ""
-            jma_lines.append(f"・{md}：降水確率 {pop_v}% ／ 最低 {min_v}℃・最高 {max_v}℃ {rel_str}".strip())
+            jma_lines.append(f"・{md}：降水確率 {raw_p}% ／ 最低 {raw_min}℃・最高 {raw_max}℃ {rel_str}".strip())
 except Exception as e:
     print("jma weekly error:", e)
 
@@ -572,7 +612,8 @@ try:
         p = h.get("pressure_msl", [])[idx]
         wc = h.get("weather_code", [])[idx]
         tp = h.get("temperature_2m", [])[idx]
-        pp = h.get("precipitation_probability", [])[idx] if idx < len(h.get("precipitation_probability", [])) else None
+        raw_pp = h.get("precipitation_probability", [])[idx] if idx < len(h.get("precipitation_probability", [])) else None
+        pp = resolve_hourly_pop(cur_key, raw_pp, slot_pops, jma_daily_map)
         rn = h.get("precipitation", [])[idx] if idx < len(h.get("precipitation", [])) else None
         wd = h.get("wind_direction_10m", [])[idx]
         ws = h.get("wind_speed_10m", [])[idx]
@@ -588,7 +629,7 @@ try:
             data["rain"] = f"{rn:.1f}mm"
         data["wind"] = wind_text(wd, ws)
 
-        weather_report_snapshot["analysisText"] = build_meteorological_report(h, idx, daily)
+        weather_report_snapshot["analysisText"] = build_meteorological_report(h, idx, daily, slot_pops, jma_daily_map)
 
     irregular_reasons_by_date = detect_irregular_reasons_by_date(h, daily, overview, data["dateKey"], jma_daily_map)
     today_reasons = irregular_reasons_by_date.get(data["dateKey"], [])
@@ -623,7 +664,8 @@ try:
                 if hk in times:
                     hi = times.index(hk)
                     c_val = h["weather_code"][hi] or 0
-                    p_val = h["precipitation_probability"][hi] if hi < len(h.get("precipitation_probability", [])) and h["precipitation_probability"][hi] is not None else 0
+                    raw_p_val = h["precipitation_probability"][hi] if hi < len(h.get("precipitation_probability", [])) else None
+                    p_val = resolve_hourly_pop(hk, raw_p_val, slot_pops, jma_daily_map) or 0
                     if c_val > max_dc:
                         max_dc = c_val
                     if p_val > max_dp:
