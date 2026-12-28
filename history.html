@@ -107,6 +107,7 @@
       background: #232520;
       cursor: pointer;
       user-select: none;
+      gap: 12px;
     }
     .day-header:hover {
       background: #2a2d27;
@@ -115,11 +116,42 @@
       font-size: 16px;
       font-weight: 800;
       color: #facc15;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .day-count {
       font-size: 13px;
       color: #9ca3af;
+      flex-shrink: 0;
     }
+
+    .day-card.has-alert {
+      border: 1px solid #b45309;
+      background: #211914;
+    }
+    .day-card.has-alert .day-header {
+      background: #32231a;
+    }
+    .day-card.has-alert .day-header:hover {
+      background: #3c2a1f;
+    }
+    .day-card.has-alert .day-title {
+      color: #fde68a;
+    }
+    .day-alert-badge {
+      display: inline-block;
+      background-color: #7c2d12;
+      border: 1px solid #f59e0b;
+      color: #fef3c7;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
     .table-scroll {
       overflow-x: auto;
       max-height: 540px;
@@ -164,6 +196,14 @@
     .w-status-link:hover {
       background: rgba(56, 189, 248, 0.28);
     }
+    .w-status-link.alert-status {
+      background: rgba(217, 119, 6, 0.22);
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+    .w-status-link.alert-status:hover {
+      background: rgba(217, 119, 6, 0.36);
+    }
     .empty-msg {
       padding: 24px;
       text-align: center;
@@ -173,7 +213,6 @@
       border-radius: 10px;
     }
 
-    /* 気象詳細モーダル */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -276,7 +315,6 @@
     <div id="history-container"></div>
   </div>
 
-  <!-- 気象状況詳細モーダル -->
   <div id="weather-modal" class="modal-overlay">
     <div class="modal-box">
       <div class="modal-header">
@@ -296,6 +334,7 @@
       { key: "17-23", label: "③ PM17:00〜23:59" }
     ];
     let allHistory = {};
+    let livePredictedReasons = {};
     let currentYm = "";
     let modalDateStr = "";
 
@@ -306,6 +345,11 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function windDirName(deg) {
+      const dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
+      return dirs[Math.floor((deg + 22.5) / 45) % 8];
     }
 
     function getSlotKeyFromHour(hourKey) {
@@ -333,11 +377,98 @@
       return `${yy}.${mm}.${dd}(${daysJP[d.getDay()]})`;
     }
 
+    async function fetchLivePredictedReasons() {
+      const map = {};
+      try {
+        const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=34.705&longitude=135.623&models=jma_seamless&hourly=precipitation,weather_code,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&_=${Date.now()}`;
+        const res = await fetch(omUrl, { cache: "no-store" });
+        if (!res.ok) return map;
+        const om = await res.json();
+        const h = om.hourly || {};
+        const daily = om.daily || {};
+        const dTimes = daily.time || [];
+        const hTimes = h.time || [];
+
+        let prevNoonPress = null;
+        for (let dIdx = 0; dIdx < dTimes.length; dIdx++) {
+          const dStr = dTimes[dIdx];
+          const [, mm] = dStr.split("-").map(Number);
+          const noonIdx = hTimes.indexOf(`${dStr}T12:00`);
+          const noonPress = (noonIdx >= 0 && h.pressure_msl && h.pressure_msl[noonIdx] !== null) ? Math.round(h.pressure_msl[noonIdx]) : null;
+          const pressDiff = (noonPress !== null && prevNoonPress !== null) ? (noonPress - prevNoonPress) : 0;
+
+          const wCode = daily.weather_code[dIdx];
+          const tMax = daily.temperature_2m_max[dIdx];
+          const tMin = daily.temperature_2m_min[dIdx];
+          const wMax = daily.wind_speed_10m_max[dIdx] || 0;
+          const wDir = windDirName(daily.wind_direction_10m_dominant[dIdx]);
+          const dailyRain = (daily.precipitation_sum && daily.precipitation_sum[dIdx] !== null) ? daily.precipitation_sum[dIdx] : 0;
+
+          let maxHourlyRain = 0;
+          let hasThunder = false;
+          for (let hIdx = 0; hIdx < hTimes.length; hIdx++) {
+            if (hTimes[hIdx].startsWith(dStr)) {
+              const r = (h.precipitation && h.precipitation[hIdx] !== null) ? h.precipitation[hIdx] : 0;
+              const hc = (h.weather_code && h.weather_code[hIdx] !== null) ? h.weather_code[hIdx] : 0;
+              if (r > maxHourlyRain) maxHourlyRain = r;
+              if (hc >= 95) hasThunder = true;
+            }
+          }
+
+          const reasons = [];
+          if (pressDiff <= -10 || (noonPress !== null && noonPress <= 996)) {
+            reasons.push("爆弾低気圧・急低下");
+          }
+          const isWinter = (mm === 12 || mm === 1 || mm === 2 || mm === 3);
+          const isSnow = (wCode >= 71 && wCode <= 77) || wCode === 85 || wCode === 86;
+          if (isWinter && (isSnow || (tMin <= -0.5 && pressDiff >= 5) || (tMin <= -2.0 && tMax <= 7.0))) {
+            reasons.push("冬将軍到来");
+          }
+          if (maxHourlyRain >= 15.0 || dailyRain >= 45.0 || hasThunder) {
+            reasons.push(hasThunder ? "ゲリラ豪雨・雷雨" : "豪雨警戒");
+          }
+          if ((mm === 2 || mm === 3) && (wDir === "南" || wDir === "南東" || wDir === "南西") && wMax >= 8.5 && tMax >= 14.0) {
+            reasons.push("春一番・強風");
+          } else if (wMax >= 10.0) {
+            reasons.push("暴風警戒");
+          }
+
+          if (reasons.length > 0) {
+            map[dStr] = reasons.join("・");
+          }
+          if (noonPress !== null) prevNoonPress = noonPress;
+        }
+      } catch (e) {}
+      return map;
+    }
+
+    function getDateAlertReason(dateStr) {
+      if (livePredictedReasons[dateStr]) {
+        return livePredictedReasons[dateStr];
+      }
+      const dayObj = allHistory[dateStr] || {};
+      if (dayObj.irregularAlertReason) {
+        return dayObj.irregularAlertReason;
+      }
+      const hourKeys = Object.keys(dayObj).filter(k => k.includes(":")).sort().reverse();
+      for (const hk of hourKeys) {
+        const rec = dayObj[hk] || {};
+        if (rec.irregularReason) return rec.irregularReason;
+        if (rec.weatherStatus && (rec.weatherStatus.startsWith("⚠") || rec.weatherStatus.startsWith("▲"))) {
+          return rec.weatherStatus.replace(/^[⚠▲]\s*/, "");
+        }
+      }
+      return "";
+    }
+
     function openWeatherModal(dateStr, slotKey) {
       modalDateStr = dateStr;
       const modal = document.getElementById("weather-modal");
       const titleEl = document.getElementById("modal-title");
-      titleEl.textContent = `${formatDateTitle(dateStr)} 気象解析・7日間予測`;
+      const reason = getDateAlertReason(dateStr);
+      titleEl.textContent = reason
+        ? `${formatDateTitle(dateStr)}【${reason}】気象解析・7日間予測`
+        : `${formatDateTitle(dateStr)} 気象解析・7日間予測`;
       renderModalSlot(slotKey);
       modal.style.display = "flex";
     }
@@ -474,7 +605,11 @@
       currentYm = ym;
       const [y, m] = ym.split("-");
       const matchedDates = Object.keys(allHistory)
-        .filter(dt => dt.startsWith(ym + "-"))
+        .filter(dt => {
+          if (!dt.startsWith(ym + "-")) return false;
+          const dayObj = allHistory[dt] || {};
+          return Object.keys(dayObj).some(k => k.includes(":"));
+        })
         .sort()
         .reverse();
 
@@ -495,6 +630,8 @@
       matchedDates.forEach((dt) => {
         const dayObj = allHistory[dt] || {};
         const hourKeys = Object.keys(dayObj).filter(k => k.includes(":")).sort();
+        const alertReason = getDateAlertReason(dt);
+        const hasAlert = alertReason !== "";
 
         let rowsHtml = "";
         hourKeys.forEach(hk => {
@@ -512,7 +649,15 @@
           const tide       = escapeHtml(r.tide ?? "--");
           const moon       = escapeHtml(r.moon ?? "--");
           const press      = escapeHtml(r.pressure ?? "----hPa");
-          const wStatusRaw = r.weatherStatus ?? "--";
+
+          let wStatusRaw = r.weatherStatus ?? "--";
+          const rowReason = r.irregularReason || alertReason;
+          if (rowReason && wStatusRaw !== "--" && !wStatusRaw.includes(rowReason)) {
+            wStatusRaw = `⚠ ${rowReason}（${wStatusRaw}）`;
+          } else if (rowReason && wStatusRaw === "--") {
+            wStatusRaw = `⚠ ${rowReason}`;
+          }
+
           const wStatus    = escapeHtml(wStatusRaw);
           const weather    = escapeHtml(r.weather ?? "--");
           const temp       = escapeHtml(r.temp ?? "--");
@@ -520,8 +665,9 @@
           const rain       = escapeHtml(r.rain ?? "--");
           const wind       = escapeHtml(r.wind ?? "--");
 
+          const btnCls = rowReason ? "w-status-link alert-status" : "w-status-link";
           const statusCell = wStatusRaw !== "--"
-            ? `<button type="button" class="w-status-link" data-date="${escapeHtml(dt)}" data-slot="${escapeHtml(slotKey)}">${wStatus}</button>`
+            ? `<button type="button" class="${btnCls}" data-date="${escapeHtml(dt)}" data-slot="${escapeHtml(slotKey)}">${wStatus}</button>`
             : "--";
 
           rowsHtml += `<tr>
@@ -547,10 +693,19 @@
           </tr>`;
         });
 
+        const cardCls = hasAlert ? "day-card has-alert" : "day-card";
+        const reasonBadgeHtml = hasAlert
+          ? `<span class="day-alert-badge">⚠ ${escapeHtml(alertReason)}</span>`
+          : "";
+
         html += `
-          <div class="day-card">
+          <div class="${cardCls}">
             <div class="day-header">
-              <div class="day-title"><span class="acc-arrow">▶</span> &nbsp; ${formatDateTitle(dt)}</div>
+              <div class="day-title">
+                <span class="acc-arrow">▶</span>
+                <span>${formatDateTitle(dt)}</span>
+                ${reasonBadgeHtml}
+              </div>
               <div class="day-count">${hourKeys.length}件</div>
             </div>
             <div class="table-scroll">
@@ -586,7 +741,6 @@
 
       container.innerHTML = html;
 
-      // アコーディオン開閉イベント登録
       container.querySelectorAll(".day-header").forEach(header => {
         header.addEventListener("click", () => {
           const body = header.nextElementSibling;
@@ -601,7 +755,6 @@
         });
       });
 
-      // 気象情報ボタンクリックイベント登録
       container.querySelectorAll(".w-status-link").forEach(btn => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -612,7 +765,7 @@
 
     function exportCSV() {
       const matchedDates = Object.keys(allHistory)
-        .filter(dt => dt.startsWith(currentYm + "-"))
+        .filter(dt => dt.startsWith(currentYm + "-") && Object.keys(allHistory[dt] || {}).some(k => k.includes(":")))
         .sort();
       const headers = [
         "日付", "時間",
@@ -625,9 +778,18 @@
 
       matchedDates.forEach(dt => {
         const dayObj = allHistory[dt] || {};
+        const alertReason = getDateAlertReason(dt);
         Object.keys(dayObj).filter(k => k.includes(":")).sort().forEach(hk => {
           const r = dayObj[hk] || {};
           const biwakoVal = (r.biwakoLevel !== undefined && r.biwakoLevel !== null && r.biwakoLevel !== "--") ? `${r.biwakoLevel} cm` : "";
+          let wStatusCsv = r.weatherStatus ?? "";
+          const rowReason = r.irregularReason || alertReason;
+          if (rowReason && wStatusCsv && !wStatusCsv.includes(rowReason)) {
+            wStatusCsv = `⚠ ${rowReason}（${wStatusCsv}）`;
+          } else if (rowReason && !wStatusCsv) {
+            wStatusCsv = `⚠ ${rowReason}`;
+          }
+
           const row = [
             dt,
             hk,
@@ -643,7 +805,7 @@
             r.tide ?? "",
             r.moon ?? "",
             r.pressure ?? "",
-            r.weatherStatus ?? "",
+            wStatusCsv,
             r.weather ?? "",
             r.temp ?? "",
             r.pop ?? "",
@@ -665,12 +827,16 @@
 
     async function initHistory() {
       try {
-        const res = await fetch("./history.json?t=" + Date.now(), { cache: "no-store" });
-        if (res.ok) {
-          allHistory = await res.json();
+        const [histRes, predMap] = await Promise.all([
+          fetch("./history.json?t=" + Date.now(), { cache: "no-store" }),
+          fetchLivePredictedReasons()
+        ]);
+        if (histRes.ok) {
+          allHistory = await histRes.json();
         }
+        livePredictedReasons = predMap || {};
       } catch (e) {
-        console.error("history.json load error:", e);
+        console.error("history load error:", e);
       }
 
       const yearSelect = document.getElementById("select-year");
