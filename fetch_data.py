@@ -561,9 +561,6 @@ except Exception as e:
     print("[SUII ERR]", e)
 
 # 3. 琵琶湖水位（水資源機構）＆ 瀬田川洗堰 全放流量（国交省 琵琶湖河川事務所）
-biwako_got_lvl = False
-biwako_got_flow = False
-
 # (A) 琵琶湖水位：水資源機構 琵琶湖開発総合管理所
 try:
     w_html = fetch_text("https://www.water.go.jp/kansai/biwako/", referer="https://www.water.go.jp/")
@@ -571,61 +568,36 @@ try:
     m_wl = re.search(r"(?:琵琶湖水位|湖水位|水位)\s*[：:]?\s*([+-]?\d+(?:\.\d+)?)\s*cm", w_plain)
     if m_wl:
         data["biwakoLevel"] = format_signed_cm(float(m_wl.group(1)))
-        biwako_got_lvl = True
 except Exception as e:
     print("[WATER.GO.JP LVL ERR]", e)
 
-# (B) 瀬田川洗堰 全放流量：国交省 琵琶湖河川事務所（hyd_txt02 を書き換えている外部JS・データファイルを解析）
+# (B) 瀬田川洗堰 全放流量：国交省 琵琶湖河川事務所（data-xml 属性で読み込まれるXMLから取得）
 biwako_top_url = "https://www.kkr.mlit.go.jp/biwako/index.html"
 try:
     b_html = fetch_text(biwako_top_url, referer="https://www.kkr.mlit.go.jp/biwako/")
+    xml_paths = re.findall(r'data-xml=["\']([^"\']+)["\']', b_html, flags=re.I)
+    got_seta = False
 
-    js_sources = []
-    for inline_js in re.findall(r"<script[^>]*>(.*?)</script>", b_html, flags=re.I | re.S):
-        if inline_js.strip():
-            js_sources.append(("inline", inline_js))
-
-    for src in re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', b_html, flags=re.I):
-        if any(x in src.lower() for x in ("google", "twitter", "analytics", "gtag", "jquery")):
-            continue
-        s_url = urljoin(biwako_top_url, src)
+    for x_path in xml_paths:
+        x_url = urljoin(biwako_top_url, x_path)
         try:
-            js_sources.append((s_url, fetch_text(s_url, referer=biwako_top_url)))
-        except Exception:
-            continue
+            x_txt = fetch_text(x_url, referer=biwako_top_url)
+            m_hyd = re.search(r'class=["\'][^"\']*hyd_txt02[^"\']*["\'][^>]*>\s*([+-]?\d+(?:\.\d+)?)', x_txt, flags=re.I)
+            if m_hyd:
+                data["setagawaFlow"] = m_hyd.group(1)
+                got_seta = True
+                break
+            x_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", x_txt)).strip()
+            m_lbl = re.search(r"(?:現在の)?洗堰放流量\s*([+-]?\d+(?:\.\d+)?)", x_plain)
+            if m_lbl:
+                data["setagawaFlow"] = m_lbl.group(1)
+                got_seta = True
+                break
+        except Exception as xe:
+            print("[XML FETCH ERR]", x_url, xe)
 
-    hyd_js_dump = []
-    for s_name, js_txt in js_sources:
-        if "hyd_txt02" in js_txt or "hyd_txt" in js_txt:
-            cleaned_js = re.sub(r"\s+", " ", js_txt)[:500]
-            hyd_js_dump.append(f"[{s_name}] {cleaned_js}")
-            for d_path in re.findall(r'["\']([^"\']+\.(?:csv|json|xml|txt|dat|php|cgi)[^"\']*)["\']', js_txt, flags=re.I):
-                d_url = urljoin(s_name if s_name.startswith("http") else biwako_top_url, d_path)
-                try:
-                    d_txt = fetch_text(d_url, referer=biwako_top_url)
-                    nums = re.findall(r"[+-]?\d+(?:\.\d+)?", d_txt)
-                    m_df = re.search(r"(?:洗堰放流量|全放流量|放流量|flow|discharge)[^0-9]{0,20}(\d+(?:\.\d+)?)", d_txt, flags=re.I)
-                    if m_df:
-                        data["setagawaFlow"] = m_df.group(1)
-                        biwako_got_flow = True
-                        break
-                    elif len(nums) >= 2:
-                        for idx_n in range(len(nums) - 1):
-                            v1 = float(nums[idx_n])
-                            v2 = float(nums[idx_n + 1])
-                            if -100 <= v1 <= 150 and 10 <= v2 <= 1500:
-                                data["setagawaFlow"] = nums[idx_n + 1]
-                                biwako_got_flow = True
-                                break
-                    if biwako_got_flow:
-                        break
-                except Exception:
-                    continue
-        if biwako_got_flow:
-            break
-
-    if not biwako_got_flow:
-        print("[HYD_JS_DUMP]", " || ".join(hyd_js_dump) if hyd_js_dump else "NO_HYD_JS_FOUND")
+    if not got_seta:
+        print("[XML PATHS]", xml_paths)
 except Exception as e:
     print("[BIWAKO KKR ERR]", e)
 
