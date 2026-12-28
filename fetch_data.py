@@ -597,12 +597,12 @@ try:
     hyd_js_dump = []
     for s_name, js_txt in js_sources:
         if "hyd_txt02" in js_txt or "hyd_txt" in js_txt:
-            hyd_js_dump.append(f"[{s_name}] {re.sub(r'\\s+', ' ', js_txt)[:500]}")
+            cleaned_js = re.sub(r"\s+", " ", js_txt)[:500]
+            hyd_js_dump.append(f"[{s_name}] {cleaned_js}")
             for d_path in re.findall(r'["\']([^"\']+\.(?:csv|json|xml|txt|dat|php|cgi)[^"\']*)["\']', js_txt, flags=re.I):
                 d_url = urljoin(s_name if s_name.startswith("http") else biwako_top_url, d_path)
                 try:
                     d_txt = fetch_text(d_url, referer=biwako_top_url)
-                    # CSV / カンマ区切り・改行区切りの場合（水位,放流量,雨量 の並び等を想定）
                     nums = re.findall(r"[+-]?\d+(?:\.\d+)?", d_txt)
                     m_df = re.search(r"(?:洗堰放流量|全放流量|放流量|flow|discharge)[^0-9]{0,20}(\d+(?:\.\d+)?)", d_txt, flags=re.I)
                     if m_df:
@@ -610,7 +610,6 @@ try:
                         biwako_got_flow = True
                         break
                     elif len(nums) >= 2:
-                        # 琵琶湖水文CSV形式（例: 日付, 時刻, 水位, 放流量, 雨量）
                         for idx_n in range(len(nums) - 1):
                             v1 = float(nums[idx_n])
                             v2 = float(nums[idx_n + 1])
