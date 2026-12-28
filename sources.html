@@ -1,155 +1,178 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>淀川 データ抜粋元URL</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>各情報抜粋元について</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      padding: 24px 16px;
-      background-color: #ffffff;
-      color: #111827;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background-color: #0d1117;
+      color: #e6edf3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #14171a;
+      border: 1px solid #2e343b;
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .header {
       display: flex;
-      justify-content: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #2e343b;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
     }
-    .sheet-container {
-      width: 100%;
-      max-width: 960px;
+    .title {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: #58a6ff;
     }
-    .title-box {
-      border: 1px solid #9ca3af;
-      padding: 16px 24px;
-      margin: 0 auto 24px auto;
-      max-width: 560px;
-      text-align: center;
+    .subtitle {
+      font-size: 0.84rem;
+      color: #8b949e;
+      margin-top: 2px;
     }
-    .title-box h1 {
-      margin: 0;
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
+    .back-btn {
+      display: inline-block;
+      background: #21262d;
+      color: #58a6ff;
+      text-decoration: none;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 0.86rem;
+      font-weight: bold;
+    }
+    .back-btn:hover {
+      background: #30363d;
+    }
+    .table-wrap {
+      overflow-x: auto;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 14px;
-      line-height: 1.6;
+      font-size: 0.83rem;
+      line-height: 1.5;
     }
-    th, td {
-      border: 1px solid #374151;
-      padding: 8px 12px;
-      vertical-align: middle;
+    th {
+      background: #1f2428;
+      color: #79c0ff;
       text-align: left;
+      padding: 9px 10px;
+      border: 1px solid #30363d;
     }
-    td.label-col {
-      width: 18%;
-      font-weight: 600;
-      white-space: nowrap;
-      background-color: #f9fafb;
+    td {
+      padding: 9px 10px;
+      border: 1px solid #30363d;
+      vertical-align: top;
     }
-    td.val-col {
-      width: 82%;
-      word-break: break-all;
+    tr:nth-child(even) {
+      background: #181c20;
+    }
+    .item-col {
+      font-weight: bold;
+      width: 28%;
+    }
+    .sub-note {
+      display: block;
+      font-weight: normal;
+      font-size: 0.76rem;
+      color: #8b949e;
+      margin-top: 2px;
     }
     a {
-      color: #7c3aed;
-      text-decoration: underline;
-    }
-    a:hover {
-      color: #4f46e5;
-    }
-    .close-wrap {
-      margin-top: 20px;
-      text-align: center;
-    }
-    .btn-close {
-      padding: 8px 24px;
-      font-size: 14px;
-      font-weight: 700;
-      background: #1f2937;
-      color: #ffffff;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    @media (max-width: 600px) {
-      .title-box h1 {
-        font-size: 20px;
-      }
-      table {
-        font-size: 12px;
-      }
-      td.label-col {
-        white-space: normal;
-        width: 26%;
-      }
+      color: #58a6ff;
+      word-break: break-all;
     }
   </style>
 </head>
 <body>
-  <div class="sheet-container">
-    <div class="title-box">
-      <h1>淀川 データ抜粋元URL</h1>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="title">各情報抜粋元について</div>
+        <div class="subtitle">全て1時間毎にデータ更新しています</div>
+      </div>
+      <a href="index.html" class="back-btn">← モニター画面に戻る</a>
     </div>
 
-    <table>
-      <tbody>
-        <tr>
-          <td class="label-col">瀬田川洗堰</td>
-          <td class="val-col">
-            <a href="https://www.kkr.mlit.go.jp/biwako/index.html" target="_blank" rel="noopener noreferrer">https://www.kkr.mlit.go.jp/biwako/index.html</a>
-          </td>
-        </tr>
-        <tr>
-          <td class="label-col">天ケ瀬ダム</td>
-          <td class="val-col">
-            <a href="https://www1.river.go.jp/search/data-view/1368060475060/DA01?from=2026-12-15&to=2026-12-21" target="_blank" rel="noopener noreferrer">https://www1.river.go.jp/search/data-view/1368060475060/DA01?from=2026-12-15&to=2026-12-21</a>
-          </td>
-        </tr>
-        <tr>
-          <td class="label-col">枚方水位</td>
-          <td class="val-col">
-            <a href="https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html" target="_blank" rel="noopener noreferrer">https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html</a>
-          </td>
-        </tr>
-        <tr>
-          <td class="label-col">枚方水質</td>
-          <td class="val-col">
-            <a href="https://www.river.go.jp/kawabou/pcfull/tm?itmkndCd=6&ofcCd=22068&obsCd=3&isCurrent=true&fld=0" target="_blank" rel="noopener noreferrer">https://www.river.go.jp/kawabou/pcfull/tm?itmkndCd=6&ofcCd=22068&obsCd=3&isCurrent=true&fld=0</a>
-          </td>
-        </tr>
-        <tr>
-          <td class="label-col">天候、月齢、気圧</td>
-          <td class="val-col">
-            Open-Meteoから抜粋<br>
-            世界中の気象予報・過去データ・大気質・海洋情報をAPIキー不要で取得できる<br>
-            オープンソースの無料天気APIで、非商用利用なら登録不要で使える点が特徴。
-          </td>
-        </tr>
-        <tr>
-          <td class="label-col">潮周り</td>
-          <td class="val-col">
-            国立天文台・海上保安庁が採用している太陽と月の黄経差（角度差 0° ～360° ）の<br>
-            「天文計算」をAIに直接実行させ算出させています（そのため旧暦での表示ではありません）
-          </td>
-        </tr>
-        <tr>
-          <td class="label-col">気象データ</td>
-          <td class="val-col">
-            気象庁が公開している大阪府（エリアコード 270000）の天気概況データ<br>
-            <a href="https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json" target="_blank" rel="noopener noreferrer">https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json</a>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="close-wrap">
-      <button class="btn-close" onclick="window.close()">ウィンドウを閉じる</button>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28%;">項目</th>
+            <th style="width:36%;">引用元</th>
+            <th style="width:36%;">URL / 算出方法</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="item-col">瀬田川洗堰 全放流量</td>
+            <td>国土交通省近畿地方整備局<br>琵琶湖河川事務所</td>
+            <td><a href="https://www.kkr.mlit.go.jp/biwako/index.html" target="_blank" rel="noopener">https://www.kkr.mlit.go.jp/biwako/index.html</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">琵琶湖水位</td>
+            <td>独立行政法人水資源機構<br>琵琶湖開発総合管理所</td>
+            <td><a href="https://www.water.go.jp/kansai/biwako/" target="_blank" rel="noopener">https://www.water.go.jp/kansai/biwako/</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">天ケ瀬ダム<span class="sub-note">放流量・貯水率・流入量</span></td>
+            <td>国土交通省川の防災情報<span class="sub-note">（テレメトリーダム諸量）</span></td>
+            <td><a href="https://www.river.go.jp/kawabou/pcfull/tm" target="_blank" rel="noopener">https://www.river.go.jp/kawabou/pcfull/tm</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">枚方水位</td>
+            <td>国土交通省近畿地方整備局<br>淀川河川事務所（水位情報）</td>
+            <td><a href="https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html" target="_blank" rel="noopener">https://www.kkr.mlit.go.jp/yodogawa/bousai/suii_pop/21.html</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">枚方水質<span class="sub-note">水温・濁度・溶存酸素</span></td>
+            <td>国土交通省川の防災情報<span class="sub-note">（枚方大橋左岸 水質テレメトリー）</span></td>
+            <td><a href="https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&itmkndCd=006&obsCd=00003" target="_blank" rel="noopener">https://www.river.go.jp/kawabou/pc/tm?ofcCd=22068&amp;itmkndCd=006&amp;obsCd=00003</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">現在の気温・風向・風速・降水量</td>
+            <td>気象庁 枚方アメダス（観測所 62037）の最新10分値実測データを最優先取得</td>
+            <td><a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">https://www.jma.go.jp/bosai/amedas/</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">現在の海面更正気圧・3時間前比</td>
+            <td>気象庁 大阪管区気象台</td>
+            <td><a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">https://www.jma.go.jp/bosai/amedas/</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">現在の天気アイコン・降水確率</td>
+            <td>気象庁の大阪府天気予報JSON</td>
+            <td><a href="https://www.jma.go.jp/bosai/forecast/" target="_blank" rel="noopener">https://www.jma.go.jp/bosai/forecast/</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">気象概況・警報・週間天気予報</td>
+            <td>気象庁 大阪管区気象台発表の公式天気概況・週間予報JSON</td>
+            <td><a href="https://www.jma.go.jp/bosai/forecast/" target="_blank" rel="noopener">https://www.jma.go.jp/bosai/forecast/</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">時間別予報・7日間気圧推移・気象解説</td>
+            <td>気象庁数値予報モデル（JMA Seamless）に実測値（枚方・大阪）を組み合わせて解析文を生成</td>
+            <td><a href="https://open-meteo.com/" target="_blank" rel="noopener">https://open-meteo.com/</a></td>
+          </tr>
+          <tr>
+            <td class="item-col">潮汐・月齢</td>
+            <td>AIによる天体軌道計算式で算出</td>
+            <td style="color:#8b949e;">内蔵計算式（外部サイト不使用）</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </body>
