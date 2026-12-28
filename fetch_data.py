@@ -563,50 +563,52 @@ except Exception as e:
 biwako_got_lvl = False
 biwako_got_flow = False
 
-# (A) 水資源機構 琵琶湖開発総合管理所（トップページ ＋ 琵琶湖管理データページ）
-for w_url in (
-    "https://www.water.go.jp/kansai/biwako/",
-    "https://www.water.go.jp/kansai/biwako/kanri/",
-    "https://www.water.go.jp/kansai/biwako/kanri/index.html",
-    "https://www.water.go.jp/kansai/biwako/data/index.html"
-):
-    try:
-        w_html = fetch_text(w_url, referer="https://www.water.go.jp/kansai/biwako/")
-        w_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", w_html)).strip()
-        if not biwako_got_lvl:
-            m_l = re.search(r"(?:琵琶湖水位|湖水位|水位)\s*[：:]?\s*([+-]?\d+(?:\.\d+)?)\s*cm", w_plain)
-            if m_l:
-                data["biwakoLevel"] = format_signed_cm(float(m_l.group(1)))
-                biwako_got_lvl = True
-        if not biwako_got_flow:
-            m_f = re.search(r"(?:洗堰放流量|全放流量|放流量)\s*[：:]?\s*(\d+(?:\.\d+)?)\s*m", w_plain)
-            if m_f:
-                data["setagawaFlow"] = m_f.group(1)
-                biwako_got_flow = True
-        if biwako_got_lvl and biwako_got_flow:
-            break
-    except Exception:
-        continue
+# (A) 国交省 琵琶湖河川事務所 トップページ（現在の洗堰放流量・6時の琵琶湖水位）
+try:
+    b_html = fetch_text("https://www.kkr.mlit.go.jp/biwako/index.html", referer="https://www.kkr.mlit.go.jp/biwako/")
+    b_no_script = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", b_html, flags=re.I | re.S)
+    b_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", b_no_script)).strip()
 
-# (B) 国交省 琵琶湖河川事務所 トップページ（6時の琵琶湖水位 / 現在の洗堰放流量）
+    m_l = re.search(r"琵琶湖水位\s*([+-]?\d+(?:\.\d+)?)\s*cm", b_plain)
+    if m_l:
+        data["biwakoLevel"] = format_signed_cm(float(m_l.group(1)))
+        biwako_got_lvl = True
+
+    # m<sup>3</sup>/s などのタグ除去後に「m 3 /s」や「m3/s」になるケースにも対応
+    m_f = re.search(r"洗堰放流量\s*(\d+(?:\.\d+)?)", b_plain)
+    if m_f:
+        data["setagawaFlow"] = m_f.group(1)
+        biwako_got_flow = True
+except Exception as e:
+    print("[BIWAKO KKR ERR]", e)
+
+# (B) 水資源機構 琵琶湖開発総合管理所から補完
 if not (biwako_got_lvl and biwako_got_flow):
-    try:
-        b_html = fetch_text("https://www.kkr.mlit.go.jp/biwako/index.html", referer="https://www.kkr.mlit.go.jp/biwako/")
-        b_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", b_html)).strip()
-        if not biwako_got_lvl:
-            m_l2 = re.search(r"琵琶湖水位\s*([+-]?\d+(?:\.\d+)?)\s*cm", b_plain)
-            if m_l2:
-                data["biwakoLevel"] = format_signed_cm(float(m_l2.group(1)))
-                biwako_got_lvl = True
-        if not biwako_got_flow:
-            m_f2 = re.search(r"洗堰放流量\s*(\d+(?:\.\d+)?)\s*m", b_plain)
-            if m_f2:
-                data["setagawaFlow"] = m_f2.group(1)
-                biwako_got_flow = True
-    except Exception:
-        pass
+    for w_url in (
+        "https://www.water.go.jp/kansai/biwako/",
+        "https://www.water.go.jp/kansai/biwako/kanri/",
+        "https://www.water.go.jp/kansai/biwako/kanri/index.html",
+        "https://www.water.go.jp/kansai/biwako/data/index.html"
+    ):
+        try:
+            w_html = fetch_text(w_url, referer="https://www.water.go.jp/kansai/biwako/")
+            w_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", w_html)).strip()
+            if not biwako_got_lvl:
+                m_l2 = re.search(r"(?:琵琶湖水位|湖水位|水位)\s*[：:]?\s*([+-]?\d+(?:\.\d+)?)\s*cm", w_plain)
+                if m_l2:
+                    data["biwakoLevel"] = format_signed_cm(float(m_l2.group(1)))
+                    biwako_got_lvl = True
+            if not biwako_got_flow:
+                m_f2 = re.search(r"(?:洗堰放流量|全放流量|放流量)\s*[：:]?\s*(\d+(?:\.\d+)?)", w_plain)
+                if m_f2:
+                    data["setagawaFlow"] = m_f2.group(1)
+                    biwako_got_flow = True
+            if biwako_got_lvl and biwako_got_flow:
+                break
+        except Exception:
+            continue
 
-# (C) Yahoo!天気・災害 ダム情報（瀬田川洗堰）から放流量を取得
+# (C) Yahoo!天気・災害 ダム情報（瀬田川洗堰）から放流量を補完
 if not biwako_got_flow:
     for y_url in (
         "https://typhoon.yahoo.co.jp/weather/river/dam/2206600700001/",
@@ -615,7 +617,7 @@ if not biwako_got_flow:
         try:
             y_html = fetch_text(y_url)
             y_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", y_html)).strip()
-            m_yf = re.search(r"(?:全放流量|放流量)[^0-9]{0,20}(\d+(?:\.\d+)?)\s*m", y_plain)
+            m_yf = re.search(r"(?:全放流量|放流量)[^0-9]{0,20}(\d+(?:\.\d+)?)", y_plain)
             if m_yf:
                 data["setagawaFlow"] = m_yf.group(1)
                 biwako_got_flow = True
