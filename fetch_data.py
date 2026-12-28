@@ -209,6 +209,12 @@ def parse_jma_weekly_map(jma_fc):
                     jmap[d_key]["tempMax"] = float(max_s)
                 except ValueError:
                     pass
+
+    # 気象庁11時/17時発表で最高・最低が同値になった場合は、朝の最低気温側を破棄してモデル値で補完させる
+    for d_key, info in jmap.items():
+        if "tempMax" in info and "tempMin" in info and info["tempMax"] == info["tempMin"]:
+            del info["tempMin"]
+
     return jmap, slot_pops
 
 def resolve_hourly_pop(iso_str, raw_pop, slot_pops, jma_daily_map):
@@ -448,6 +454,20 @@ now = datetime.now(JST)
 tide_str, moon_str = calc_tide_and_moon(now)
 slot_key, slot_label = get_slot_info(now)
 
+# 前回保存された有効な琵琶湖水位・洗堰放流量を読み込んでおく（通信失敗時の安全網）
+prev_setagawa_flow = None
+prev_biwako_level = None
+if os.path.exists("data.json"):
+    try:
+        with open("data.json", "r", encoding="utf-8") as f:
+            old_d = json.load(f)
+            if old_d.get("setagawaFlow") not in (None, "", "--", "--.--"):
+                prev_setagawa_flow = str(old_d["setagawaFlow"])
+            if old_d.get("biwakoLevel") not in (None, "", "--", "--.--"):
+                prev_biwako_level = str(old_d["biwakoLevel"])
+    except Exception:
+        pass
+
 data = {
     "updatedAt": now.strftime("%m/%d %H:%M"),
     "dateKey": now.strftime("%Y-%m-%d"),
@@ -465,8 +485,8 @@ data = {
     "pop": "--",
     "rain": "--",
     "wind": "--",
-    "setagawaFlow": "--.--",
-    "biwakoLevel": "--",
+    "setagawaFlow": prev_setagawa_flow or "--.--",
+    "biwakoLevel": prev_biwako_level or "--",
     "amagaseFlow": "--.--",
     "amagaseStorage": "--.--%【---- (20000 x 10³m³)】",
     "amagaseInflow": "--.--",
@@ -541,72 +561,87 @@ except Exception as e:
 biwako_got_lvl = False
 biwako_got_flow = False
 
-# (A) 琵琶湖河川事務所 トップページ（6時の琵琶湖水位 / 現在の洗堰放流量）を最優先で取得
-for b_url in ("https://www.kkr.mlit.go.jp/biwako/", "https://www.kkr.mlit.go.jp/biwako/index.html"):
+# (A) 琵琶湖河川事務所 トップページ・JSデータ・XMLを総当たり
+for b_url in (
+    "https://www.kkr.mlit.go.jp/biwako/",
+    "https://www.kkr.mlit.go.jp/biwako/index.html",
+    "https://www.kkr.mlit.go.jp/biwako/hydrology.xml",
+    "https://www.kkr.mlit.go.jp/biwako/js/suimon.js",
+    "https://www.kkr.mlit.go.jp/biwako/data/suimon.json"
+):
     try:
-        b_html = fetch_text(b_url)
-        b_no_script = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", b_html, flags=re.I | re.S)
-        b_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", b_no_script)).strip()
+        raw_txt = fetch_text(b_url)
+        plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_txt)).strip()
 
-        m_lvl_top = re.search(r"琵琶湖水位\s*([+-]?\d+(?:\.\d+)?)\s*cm", b_text)
-        if m_lvl_top:
-            data["biwakoLevel"] = format_signed_cm(float(m_lvl_top.group(1)))
-            biwako_got_lvl = True
+        if not biwako_got_lvl:
+            m_lvl = re.search(r"琵琶湖水位[^0-9+-]{0,25}([+-]?\d+(?:\.\d+)?)\s*cm", plain)
+            if not m_lvl:
+                m_lvl = re.search(r"<[^>]*?(?:biwako|lake|level|suii|wl)[^>]*?>\s*([+-]?[0-9]+(?:\.[0-9]+)?)", raw_txt, re.I)
+            if m_lvl:
+                lv = float(m_lvl.group(1))
+                if -3.0 <= lv <= 3.0 and "." in m_lvl.group(1):
+                    lv *= 100.0
+                data["biwakoLevel"] = format_signed_cm(lv)
+                biwako_got_lvl = True
 
-        m_flow_top = re.search(r"洗堰放流量\s*(\d+(?:\.\d+)?)\s*m", b_text)
-        if m_flow_top:
-            data["setagawaFlow"] = m_flow_top.group(1)
-            biwako_got_flow = True
+        if not biwako_got_flow:
+            m_flw = re.search(r"(?:洗堰放流量|全放流量)[^0-9]{0,25}(\d+(?:\.\d+)?)\s*m", plain)
+            if not m_flw:
+                m_flw = re.search(r"<[^>]*?(?:flow|discharge|weir|hou|ryu|outflow|seta)[^>]*?>\s*([0-9]+(?:\.[0-9]+)?)", raw_txt, re.I)
+            if m_flw:
+                data["setagawaFlow"] = m_flw.group(1)
+                biwako_got_flow = True
 
         if biwako_got_lvl and biwako_got_flow:
             break
-    except Exception as e:
-        print("biwako top html error:", e)
+    except Exception:
+        continue
 
-# (B) 琵琶湖河川事務所 防災・水文ページ（suii.html / top_suii.html 等）から補完
-if not (biwako_got_lvl and biwako_got_flow):
-    for sub_url in (
-        "https://www.kkr.mlit.go.jp/biwako/bousai/suii/index.html",
-        "https://www.kkr.mlit.go.jp/biwako/suii/index.html",
-        "https://www.kkr.mlit.go.jp/biwako/hydrology.xml"
-    ):
-        try:
-            txt = fetch_text(sub_url)
-            plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", txt)).strip()
-            if not biwako_got_lvl:
-                m_l = re.search(r"(?:琵琶湖水位|湖水位|平均水位)[^0-9+-]{0,15}([+-]?\d+(?:\.\d+)?)\s*(?:cm|m)", plain)
-                if m_l:
-                    val = float(m_l.group(1))
-                    if abs(val) < 3.0 and "." in m_l.group(1):
-                        val *= 100.0
-                    data["biwakoLevel"] = format_signed_cm(val)
-                    biwako_got_lvl = True
-            if not biwako_got_flow:
-                m_f = re.search(r"(?:洗堰放流量|全放流量|放流量)[^0-9]{0,15}(\d+(?:\.\d+)?)\s*m", plain)
-                if m_f:
-                    data["setagawaFlow"] = m_f.group(1)
-                    biwako_got_flow = True
-            if biwako_got_lvl and biwako_got_flow:
-                break
-        except Exception:
-            continue
-
-# (C) 国交省 river.go.jp 瀬田川洗堰ダムテレメトリー（2206600700001）でリアルタイム全放流量を補完
+# (B) 国交省 river.go.jp テレメトリー（瀬田川洗堰ダム: 2206600700001 / 琵琶湖鳥居川水位: 2206600400002 等）
 if not biwako_got_flow:
-    for i in range(7):
-        dt = base - timedelta(minutes=i * 10)
-        url = f"https://www.river.go.jp/kawabou/file/files/tmlist/dam/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/2206600700001.json"
-        try:
-            txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
-            obj = json.loads(txt)
-            obs = obj.get("obsValue", {})
-            disch = parse_float(obs.get("allDisch"))
-            if disch is not None:
-                data["setagawaFlow"] = f"{disch:.0f}" if disch.is_integer() else f"{disch:.2f}"
-                biwako_got_flow = True
-                break
-        except Exception:
-            continue
+    for dam_id in ("2206600700001", "2206600700002", "2206600700003"):
+        for i in range(7):
+            dt = base - timedelta(minutes=i * 10)
+            url = f"https://www.river.go.jp/kawabou/file/files/tmlist/dam/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{dam_id}.json"
+            try:
+                txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
+                obj = json.loads(txt)
+                obs = obj.get("obsValue", {})
+                disch = parse_float(obs.get("allDisch"))
+                if disch is not None:
+                    data["setagawaFlow"] = f"{disch:.0f}" if disch.is_integer() else f"{disch:.2f}"
+                    biwako_got_flow = True
+                    break
+            except Exception:
+                continue
+        if biwako_got_flow:
+            break
+
+if not biwako_got_lvl:
+    # 琵琶湖基準水位（T.P.+84.371m）との差（cm）を鳥居川等の水位テレメトリーから算出
+    for wl_id in ("2206600400002", "2206600400001", "2206600400003", "2206600400004"):
+        for i in range(7):
+            dt = base - timedelta(minutes=i * 10)
+            url = f"https://www.river.go.jp/kawabou/file/files/tmlist/stg/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{wl_id}.json"
+            try:
+                txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
+                obj = json.loads(txt)
+                obs = obj.get("obsValue", {})
+                stg = parse_float(obs.get("stg"))
+                if stg is not None:
+                    if 82.0 <= stg <= 87.0:
+                        cm_diff = (stg - 84.371) * 100.0
+                        data["biwakoLevel"] = format_signed_cm(cm_diff)
+                        biwako_got_lvl = True
+                        break
+                    elif -2.5 <= stg <= 2.5:
+                        data["biwakoLevel"] = format_signed_cm(stg * 100.0)
+                        biwako_got_lvl = True
+                        break
+            except Exception:
+                continue
+        if biwako_got_lvl:
+            break
 
 # 4. 国交省 river.go.jp 天ケ瀬ダム 放流量・貯水量・流入量
 for i in range(7):
@@ -814,6 +849,8 @@ try:
 
         t_max_v = jma_day.get("tempMax", daily["temperature_2m_max"][d_idx])
         t_min_v = jma_day.get("tempMin", daily["temperature_2m_min"][d_idx])
+        if t_max_v == t_min_v:
+            t_min_v = daily["temperature_2m_min"][d_idx]
 
         row_obj = {
             "dateLabel": day_lbl,
@@ -889,4 +926,4 @@ for fut_date, r_list in irregular_reasons_by_date.items():
 with open(history_path, "w", encoding="utf-8") as f:
     json.dump(history, f, ensure_ascii=False, indent=2)
 
-print("Saved:", data["updatedAt"], "slot:", slot_key, "biwako:", data["biwakoLevel"], "seta:", data["setagawaFlow"])
+print("Saved:", data["updatedAt"], "biwako:", data["biwakoLevel"], "seta:", data["setagawaFlow"])
