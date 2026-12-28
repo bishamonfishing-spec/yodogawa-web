@@ -82,6 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function weatherEmoji(code) {
+    if (code === null || code === undefined) return "--";
     if (code === 0) return "☀ 快晴";
     if (code <= 2) return "🌤 晴れ";
     if (code === 3) return "☁ 曇り";
@@ -93,6 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function weatherShortIcon(code) {
+    if (code === null || code === undefined) return "--";
     if (code === 0) return "☀";
     if (code <= 2) return "🌤";
     if (code === 3) return "☁";
@@ -103,18 +105,39 @@ document.addEventListener("DOMContentLoaded", () => {
     return "⛈";
   }
 
+  function jmaWeatherCodeToLabel(jmaCode) {
+    const c = String(jmaCode || "");
+    if (!c) return null;
+    if (c.startsWith("100") || c === "130" || c === "131") return "☀ 晴れ";
+    if (c.startsWith("101") || c.startsWith("110") || c.startsWith("111")) return "🌤 晴時々曇";
+    if (c.startsWith("102") || c.startsWith("103") || c.startsWith("112") || c.startsWith("113")) return "🌦 晴一時雨";
+    if (c.startsWith("104") || c.startsWith("115")) return "🌨 晴一時雪";
+    if (c.startsWith("200") || c === "209" || c === "231") return "☁ 曇り";
+    if (c.startsWith("201") || c.startsWith("210") || c.startsWith("211")) return "⛅ 曇時々晴";
+    if (c.startsWith("202") || c.startsWith("203") || c.startsWith("212") || c.startsWith("213") || c.startsWith("214")) return "🌧 曇一時雨";
+    if (c.startsWith("204") || c.startsWith("205") || c.startsWith("215") || c.startsWith("216")) return "🌨 曇一時雪";
+    if (c.startsWith("300") || c.startsWith("308")) return "🌧 雨";
+    if (c.startsWith("301") || c.startsWith("311")) return "🌦 雨時々晴";
+    if (c.startsWith("302") || c.startsWith("313")) return "🌧 雨時々曇";
+    if (c.startsWith("303") || c.startsWith("304") || c.startsWith("314")) return "🌨 雨か雪";
+    if (c.startsWith("4")) return "❄ 雪";
+    return null;
+  }
+
   function windDirName(deg) {
+    if (deg === null || deg === undefined) return "--";
     const dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
     return dirs[Math.floor((deg + 22.5) / 45) % 8];
   }
 
   function windText(deg, spd) {
+    if (deg === null || deg === undefined || spd === null || spd === undefined) return "--";
     const arrows = ["↓", "↙", "←", "↖", "↑", "↗", "→", "↘"];
     const idx = Math.floor((deg + 22.5) / 45) % 8;
     return `${windDirName(deg)}${arrows[idx]}${spd.toFixed(1)}m/s`;
   }
 
-  // ===== 淀川河川公園 園内駐車場あり地区（緯度経度＆開園時間ルール） =====
+  // ===== 淀川河川公園 園内駐車場あり地区 =====
   const PARKING_DISTRICTS = [
     { name: "大山崎", lat: 34.8926, lon: 135.6897, wkOpen: 9, weOpen: 9 },
     { name: "島本", lat: 34.8772, lon: 135.6761, wkOpen: 9, weOpen: 9 },
@@ -316,8 +339,73 @@ document.addEventListener("DOMContentLoaded", () => {
 
   setInterval(updateParkCountdown, 1000);
 
-  // ===== イレギュラー気象（寒波・冬将軍・爆弾低気圧・豪雨・スコール・春一番・台風等）の事前自動検知 =====
-  function detectIrregularWeatherEvents(hourly, daily, jmaOverviewText) {
+  // ===== 気象庁公式予報（11:00 / 17:00発表）から日別マップを生成 =====
+  function parseJmaWeeklyMap(jmaList) {
+    const map = {};
+    if (!Array.isArray(jmaList) || jmaList.length < 2) return map;
+
+    // 短期予報（今日・明日・明後日）の天気コード・降水確率を補完
+    const shortBlock = jmaList[0];
+    if (shortBlock && shortBlock.timeSeries) {
+      const ts0 = shortBlock.timeSeries[0];
+      if (ts0 && ts0.timeDefines && ts0.areas && ts0.areas[0]) {
+        ts0.timeDefines.forEach((td, i) => {
+          const dKey = td.slice(0, 10);
+          const code = ts0.areas[0].weatherCodes ? ts0.areas[0].weatherCodes[i] : "";
+          const label = jmaWeatherCodeToLabel(code);
+          if (label) {
+            map[dKey] = map[dKey] || {};
+            map[dKey].weatherLabel = label;
+            map[dKey].jmaCode = code;
+          }
+        });
+      }
+      const ts1 = shortBlock.timeSeries[1];
+      if (ts1 && ts1.timeDefines && ts1.areas && ts1.areas[0] && ts1.areas[0].pops) {
+        ts1.timeDefines.forEach((td, i) => {
+          const dKey = td.slice(0, 10);
+          const p = parseInt(ts1.areas[0].pops[i], 10);
+          if (!isNaN(p)) {
+            map[dKey] = map[dKey] || {};
+            map[dKey].popMax = Math.max(map[dKey].popMax || 0, p);
+          }
+        });
+      }
+    }
+
+    // 週間予報（明日〜7日先）の天気コード・降水確率・最高/最低気温を取得
+    const weeklyBlock = jmaList[1];
+    if (weeklyBlock && weeklyBlock.timeSeries) {
+      const tsW = weeklyBlock.timeSeries[0];
+      const tsT = weeklyBlock.timeSeries[1];
+      const tDefs = tsW.timeDefines || [];
+      const areaW = tsW.areas[0] || {};
+      const areaT = tsT.areas[0] || {};
+
+      tDefs.forEach((td, i) => {
+        const dKey = td.slice(0, 10);
+        map[dKey] = map[dKey] || {};
+        const wCode = areaW.weatherCodes ? areaW.weatherCodes[i] : "";
+        const label = jmaWeatherCodeToLabel(wCode);
+        if (label) {
+          map[dKey].weatherLabel = label;
+          map[dKey].jmaCode = wCode;
+        }
+        const popVal = areaW.pops && areaW.pops[i] !== "" ? parseInt(areaW.pops[i], 10) : null;
+        if (popVal !== null && !isNaN(popVal)) {
+          map[dKey].popMax = popVal;
+        }
+        const minVal = areaT.tempsMin && areaT.tempsMin[i] !== "" ? parseFloat(areaT.tempsMin[i]) : null;
+        const maxVal = areaT.tempsMax && areaT.tempsMax[i] !== "" ? parseFloat(areaT.tempsMax[i]) : null;
+        if (minVal !== null && !isNaN(minVal)) map[dKey].tempMin = minVal;
+        if (maxVal !== null && !isNaN(maxVal)) map[dKey].tempMax = maxVal;
+      });
+    }
+    return map;
+  }
+
+  // ===== イレギュラー気象の事前自動検知（気象庁モデル＆気象庁公式データ基準） =====
+  function detectIrregularWeatherEvents(hourly, daily, jmaOverviewText, jmaDailyMap) {
     const alerts = [];
     if (!daily || !daily.time) return alerts;
 
@@ -327,30 +415,32 @@ document.addEventListener("DOMContentLoaded", () => {
       const [yy, mm, dd] = dStr.split("-").map(Number);
       const dt = new Date(yy, mm - 1, dd);
       const dayLabel = `${mm}/${dd}(${days[dt.getDay()]})`;
+      const jmaDay = jmaDailyMap[dStr] || {};
 
       const noonIdx = hourly.time.indexOf(`${dStr}T12:00`);
-      const noonPress = (noonIdx >= 0 && hourly.pressure_msl) ? Math.round(hourly.pressure_msl[noonIdx]) : null;
+      const noonPress = (noonIdx >= 0 && hourly.pressure_msl && hourly.pressure_msl[noonIdx] !== null)
+        ? Math.round(hourly.pressure_msl[noonIdx])
+        : null;
       const pressDiff = (noonPress !== null && prevNoonPress !== null) ? (noonPress - prevNoonPress) : 0;
 
       const wCode = daily.weather_code[dIdx];
-      const tMax = daily.temperature_2m_max[dIdx];
-      const tMin = daily.temperature_2m_min[dIdx];
-      const wMax = daily.wind_speed_10m_max[dIdx];
-      const wDirDeg = daily.wind_direction_10m_dominant[dIdx];
-      const wDir = windDirName(wDirDeg);
+      const tMax = jmaDay.tempMax !== undefined ? jmaDay.tempMax : daily.temperature_2m_max[dIdx];
+      const tMin = jmaDay.tempMin !== undefined ? jmaDay.tempMin : daily.temperature_2m_min[dIdx];
+      const wMax = daily.wind_speed_10m_max[dIdx] || 0;
+      const wDir = windDirName(daily.wind_direction_10m_dominant[dIdx]);
+      const weatherStr = jmaDay.weatherLabel || weatherEmoji(wCode);
 
-      // その日の1時間ごとの最大降水量・雷雨有無を確認
       let maxHourlyRain = 0;
       let hasThunder = false;
       for (let hIdx = 0; hIdx < hourly.time.length; hIdx++) {
         if (hourly.time[hIdx].startsWith(dStr)) {
-          const r = hourly.precipitation ? hourly.precipitation[hIdx] : 0;
-          const hc = hourly.weather_code ? hourly.weather_code[hIdx] : 0;
+          const r = (hourly.precipitation && hourly.precipitation[hIdx] !== null) ? hourly.precipitation[hIdx] : 0;
+          const hc = (hourly.weather_code && hourly.weather_code[hIdx] !== null) ? hourly.weather_code[hIdx] : 0;
           if (r > maxHourlyRain) maxHourlyRain = r;
           if (hc >= 95) hasThunder = true;
         }
       }
-      const dailyRainSum = daily.precipitation_sum ? daily.precipitation_sum[dIdx] : 0;
+      const dailyRainSum = (daily.precipitation_sum && daily.precipitation_sum[dIdx] !== null) ? daily.precipitation_sum[dIdx] : 0;
 
       // 1. 爆弾低気圧・急速な気圧低下の予測
       if (pressDiff <= -10 || (noonPress !== null && noonPress <= 996)) {
@@ -360,14 +450,14 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       }
 
-      // 2. 冬将軍・強い寒波の到来予測（冬型の気圧上昇＋氷点下または雪・季節風）
+      // 2. 冬将軍・強い寒波の到来予測
       const isWinterMonth = (mm === 12 || mm === 1 || mm === 2 || mm === 3);
-      const isSnowCode = (wCode >= 71 && wCode <= 77) || wCode === 85 || wCode === 86;
-      if (isWinterMonth && (isSnowCode || (tMin <= -0.5 && pressDiff >= 5) || (tMin <= -2.0 && tMax <= 7.0))) {
+      const isSnow = weatherStr.includes("雪") || (wCode >= 71 && wCode <= 77) || wCode === 85 || wCode === 86;
+      if (isWinterMonth && (isSnow || (tMin <= -0.5 && pressDiff >= 5) || (tMin <= -2.0 && tMax <= 7.0))) {
         const diffNote = pressDiff >= 4 ? `前日比+${pressDiff}hPaの気圧上昇とともに` : "";
         alerts.push({
           title: `警告！冬将軍（強い寒波・冬型気圧配置）が ${dayLabel} 頃に到来する可能性があります！`,
-          detail: `${diffNote}最低気温 ${tMin.toFixed(1)}℃・最高 ${tMax.toFixed(1)}℃（${weatherEmoji(wCode)} / ${wDir} ${wMax.toFixed(1)}m/s）の強い冷え込み予測です。`
+          detail: `${diffNote}最低気温 ${tMin.toFixed(1)}℃・最高 ${tMax.toFixed(1)}℃（${weatherStr} / ${wDir} ${wMax.toFixed(1)}m/s）の強い冷え込み予測です。`
         });
       }
 
@@ -400,7 +490,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // 5. 気象庁概況テキストに台風・線状降水帯・黄砂などの特異現象が含まれる場合
     if (jmaOverviewText) {
       const specialKeywords = [
         { key: "線状降水帯", label: "線状降水帯による猛烈な大雨" },
@@ -444,7 +533,7 @@ document.addEventListener("DOMContentLoaded", () => {
     bannerEl.style.display = "block";
   }
 
-  // ===== 本格的な気象状況解析（気圧配置・傾度・気流・週間気圧トレンド） =====
+  // ===== 本格的な気象状況解析（気象庁数値モデル基準） =====
   function buildMeteorologicalReport(hourly, curIdx, daily) {
     const curPress = hourly.pressure_msl[curIdx];
     const prev3Press = curIdx >= 3 ? hourly.pressure_msl[curIdx - 3] : curPress;
@@ -456,7 +545,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const windSpd = hourly.wind_speed_10m[curIdx];
     const dirName = windDirName(windDeg);
     const tempNow = hourly.temperature_2m[curIdx];
-    const popNow = hourly.precipitation_probability[curIdx];
+    const popNow = hourly.precipitation_probability ? hourly.precipitation_probability[curIdx] : null;
     const cloudNow = hourly.cloud_cover ? hourly.cloud_cover[curIdx] : null;
     const dewNow = hourly.dew_point_2m ? hourly.dew_point_2m[curIdx] : null;
 
@@ -485,22 +574,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     let thermoText = `現在の気温は${tempNow.toFixed(1)}℃`;
-    if (dewNow !== null) {
+    if (dewNow !== null && dewNow !== undefined) {
       const spread = tempNow - dewNow;
       const dryLabel = spread >= 8.0 ? "空気が乾燥" : (spread <= 2.5 ? "湿潤な空気" : "適度な湿度");
       thermoText += `（露点温度${dewNow.toFixed(1)}℃・${dryLabel}）`;
     }
-    if (cloudNow !== null) {
+    const popSuffix = (popNow !== null && popNow !== undefined) ? `（降水確率${popNow}%）` : "";
+    if (cloudNow !== null && cloudNow !== undefined) {
       thermoText += `、全雲量は${cloudNow}%で`;
       if (cloudNow <= 20) {
         thermoText += `放射冷却や日射による昼夜の日較差が大きくなりやすい状況です。`;
       } else if (cloudNow >= 80) {
-        thermoText += `厚い雲に覆われ日較差が抑えられています（降水確率${popNow}%）。`;
+        thermoText += `厚い雲に覆われ日較差が抑えられています${popSuffix}。`;
       } else {
-        thermoText += `雲が点在する空模様です（降水確率${popNow}%）。`;
+        thermoText += `雲が点在する空模様です${popSuffix}。`;
       }
     } else {
-      thermoText += `、降水確率は${popNow}%です。`;
+      thermoText += `${popSuffix}。`;
     }
 
     let weeklyTrendText = "";
@@ -510,7 +600,7 @@ document.addEventListener("DOMContentLoaded", () => {
       for (let i = 0; i < daily.time.length; i++) {
         const dStr = daily.time[i];
         const noonIdx = hourly.time.indexOf(`${dStr}T12:00`);
-        if (noonIdx >= 0) {
+        if (noonIdx >= 0 && hourly.pressure_msl[noonIdx] !== null) {
           const p = Math.round(hourly.pressure_msl[noonIdx]);
           const [, mm, dd] = dStr.split("-").map(Number);
           if (p > maxP) { maxP = p; maxPDay = `${mm}/${dd}`; }
@@ -594,144 +684,24 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("data.json load error:", e);
     }
 
-    document.querySelectorAll(".w-detail-title").forEach(el => {
-      if (el.textContent.includes("気象状況の解説")) {
-        el.textContent = "【気象状況の解説】";
-      }
-    });
-
-    // 気象庁概況テキストを先に取得（イレギュラー検出にも連動させる）
+    // 1. 気象庁 概況＆公式週間予報JSON（11:00 / 17:00発表）を先に取得
     let jmaOverviewText = "";
+    let jmaDailyMap = {};
     try {
-      const jmaOvRes = await fetch(`https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json?t=${Date.now()}`, { cache: "no-store" });
+      const [jmaOvRes, jmaForecastRes] = await Promise.all([
+        fetch(`https://www.jma.go.jp/bosai/forecast/data/overview_forecast/270000.json?t=${Date.now()}`, { cache: "no-store" }),
+        fetch(`https://www.jma.go.jp/bosai/forecast/data/forecast/270000.json?t=${Date.now()}`, { cache: "no-store" })
+      ]);
+
       if (jmaOvRes.ok) {
         const jmaOv = await jmaOvRes.json();
         jmaOverviewText = (jmaOv.text || "").trim();
       }
-    } catch (e) {}
 
-    // Open-Meteo 7日間数値予報＆時間別予報（キャッシュ無効化付きで随時最新化）
-    try {
-      const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=34.813&longitude=135.649&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&_=${Date.now()}`;
-      const omRes = await fetch(omUrl, { cache: "no-store" });
-      if (omRes.ok) {
-        const om = await omRes.json();
-        const h = om.hourly;
-        const daily = om.daily;
-        const tbody = document.getElementById("weather-tbody");
-        const now = new Date();
-        const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}T${String(now.getHours()).padStart(2, "0")}:00`;
-
-        // イレギュラー気象の事前検出と警告バナー即時反映
-        const irregularAlerts = detectIrregularWeatherEvents(h, daily, jmaOverviewText);
-        renderIrregularBanner(irregularAlerts);
-
-        if (tbody && h && h.time) {
-          let rowsHtml = "";
-          let curIdx = h.time.indexOf(curPrefix);
-          if (curIdx < 0) curIdx = 0;
-
-          const curPress = h.pressure_msl ? h.pressure_msl[curIdx] : 1013;
-          if (curIdx >= 3 && h.pressure_msl) {
-            const pressDiff3h = h.pressure_msl[curIdx] - h.pressure_msl[curIdx - 3];
-            const sign = pressDiff3h >= 0 ? `↑ +${pressDiff3h.toFixed(1)}` : `↓ ${pressDiff3h.toFixed(1)}`;
-            const pEl = document.getElementById("pressure-text");
-            if (pEl) {
-              pEl.textContent = `気圧: ${Math.round(curPress)}hPa (${sign})`;
-            }
-          }
-
-          const impactEl = document.getElementById("weather-impact");
-          if (impactEl) {
-            impactEl.textContent = buildMeteorologicalReport(h, curIdx, daily);
-          }
-
-          const startIdx = Math.max(0, curIdx - 3);
-          const endIdx = Math.min(h.time.length, curIdx + 12);
-          for (let i = startIdx; i < endIdx; i++) {
-            const dt = new Date(h.time[i]);
-            const label = `${dt.getMonth() + 1}/${dt.getDate()} ${days[dt.getDay()]} ${String(dt.getHours()).padStart(2, "0")}時`;
-            const isCur = i === curIdx ? ' class="current-hour"' : "";
-            rowsHtml += `<tr${isCur}>
-              <td>${label}</td>
-              <td>${weatherShortIcon(h.weather_code[i])}</td>
-              <td>${h.temperature_2m[i].toFixed(1)}℃</td>
-              <td>${h.precipitation_probability[i]}%</td>
-              <td>${h.precipitation[i].toFixed(1)}mm</td>
-              <td>${windText(h.wind_direction_10m[i], h.wind_speed_10m[i])}</td>
-            </tr>`;
-          }
-          tbody.innerHTML = rowsHtml;
-        }
-
-        const fcEl = document.getElementById("weather-forecast");
-        if (fcEl && daily && daily.time) {
-          let prevNoonPress = null;
-          let fcTable = `<div style="overflow-x:auto; margin-top:6px;">
-            <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:center; white-space:nowrap;">
-              <thead>
-                <tr style="border-bottom:1px solid #4b5563; color:#d1d5db;">
-                  <th style="padding:5px 4px;">日付</th>
-                  <th style="padding:5px 4px;">天気</th>
-                  <th style="padding:5px 4px;">最高 / 最低</th>
-                  <th style="padding:5px 4px;">降水確率</th>
-                  <th style="padding:5px 4px;">最大風速</th>
-                  <th style="padding:5px 4px;">日中気圧 (前日比)</th>
-                </tr>
-              </thead>
-              <tbody>`;
-
-          for (let dIdx = 0; dIdx < daily.time.length; dIdx++) {
-            const dStr = daily.time[dIdx];
-            const [yy, mm, dd] = dStr.split("-").map(Number);
-            const dt = new Date(yy, mm - 1, dd);
-            const dayLabel = `${mm}/${dd}(${days[dt.getDay()]})`;
-
-            const noonIdx = h.time.indexOf(`${dStr}T12:00`);
-            const noonPress = (noonIdx >= 0 && h.pressure_msl) ? Math.round(h.pressure_msl[noonIdx]) : null;
-            let pressCell = "--";
-            if (noonPress !== null) {
-              if (prevNoonPress !== null) {
-                const diff = noonPress - prevNoonPress;
-                const diffColor = diff <= -4 ? "#ef4444" : (diff >= 4 ? "#38bdf8" : "#9ca3af");
-                const diffStr = diff >= 0 ? `+${diff}` : `${diff}`;
-                pressCell = `${noonPress}hPa <span style="color:${diffColor}; font-weight:700;">(${diffStr})</span>`;
-              } else {
-                pressCell = `${noonPress}hPa`;
-              }
-              prevNoonPress = noonPress;
-            }
-
-            const wCode = daily.weather_code[dIdx];
-            const tMax = daily.temperature_2m_max[dIdx].toFixed(1);
-            const tMin = daily.temperature_2m_min[dIdx].toFixed(1);
-            const popMax = daily.precipitation_probability_max[dIdx];
-            const wMax = daily.wind_speed_10m_max[dIdx].toFixed(1);
-            const wDir = windDirName(daily.wind_direction_10m_dominant[dIdx]);
-
-            fcTable += `<tr style="border-bottom:1px solid #2e302b;">
-              <td style="padding:6px 4px; font-weight:700;">${dayLabel}</td>
-              <td style="padding:6px 4px;">${weatherEmoji(wCode)}</td>
-              <td style="padding:6px 4px;"><span style="color:#f87171;">${tMax}℃</span> / <span style="color:#60a5fa;">${tMin}℃</span></td>
-              <td style="padding:6px 4px;">${popMax}%</td>
-              <td style="padding:6px 4px;">${wDir} ${wMax}m/s</td>
-              <td style="padding:6px 4px;">${pressCell}</td>
-            </tr>`;
-          }
-
-          fcTable += `</tbody></table></div>`;
-          fcEl.innerHTML = fcTable;
-        }
-      }
-    } catch (e) {
-      console.error("Open-Meteo error:", e);
-    }
-
-    // 気象庁 公式週間天気予報JSON（11:00 / 17:00発表・随時更新）
-    try {
-      const jmaForecastRes = await fetch(`https://www.jma.go.jp/bosai/forecast/data/forecast/270000.json?t=${Date.now()}`, { cache: "no-store" });
       if (jmaForecastRes.ok) {
         const jmaList = await jmaForecastRes.json();
+        jmaDailyMap = parseJmaWeeklyMap(jmaList);
+
         const reasonEl = document.getElementById("weather-reason");
         if (reasonEl && Array.isArray(jmaList) && jmaList.length >= 2) {
           const weeklyBlock = jmaList[1];
@@ -756,7 +726,145 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     } catch (e) {
-      console.error("JMA weekly forecast error:", e);
+      console.error("JMA fetch error:", e);
+    }
+
+    // 2. Open-Meteo 気象庁数値予報モデル（models=jma_seamless）で時間別・気圧・風・気温を取得
+    try {
+      const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=34.705&longitude=135.623&models=jma_seamless&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_direction_10m,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&_=${Date.now()}`;
+      const omRes = await fetch(omUrl, { cache: "no-store" });
+      if (omRes.ok) {
+        const om = await omRes.json();
+        const h = om.hourly;
+        const daily = om.daily;
+        const tbody = document.getElementById("weather-tbody");
+        const now = new Date();
+        const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}T${String(now.getHours()).padStart(2, "0")}:00`;
+
+        const irregularAlerts = detectIrregularWeatherEvents(h, daily, jmaOverviewText, jmaDailyMap);
+        renderIrregularBanner(irregularAlerts);
+
+        if (tbody && h && h.time) {
+          let rowsHtml = "";
+          let curIdx = h.time.indexOf(curPrefix);
+          if (curIdx < 0) curIdx = 0;
+
+          const curPress = h.pressure_msl ? h.pressure_msl[curIdx] : 1013;
+          if (curIdx >= 3 && h.pressure_msl && h.pressure_msl[curIdx] !== null && h.pressure_msl[curIdx - 3] !== null) {
+            const pressDiff3h = h.pressure_msl[curIdx] - h.pressure_msl[curIdx - 3];
+            const sign = pressDiff3h >= 0 ? `↑ +${pressDiff3h.toFixed(1)}` : `↓ ${pressDiff3h.toFixed(1)}`;
+            const pEl = document.getElementById("pressure-text");
+            if (pEl) {
+              pEl.textContent = `気圧: ${Math.round(curPress)}hPa (${sign})`;
+            }
+          }
+
+          const impactEl = document.getElementById("weather-impact");
+          if (impactEl) {
+            impactEl.textContent = buildMeteorologicalReport(h, curIdx, daily);
+          }
+
+          const startIdx = Math.max(0, curIdx - 3);
+          const endIdx = Math.min(h.time.length, curIdx + 12);
+          for (let i = startIdx; i < endIdx; i++) {
+            const dt = new Date(h.time[i]);
+            const label = `${dt.getMonth() + 1}/${dt.getDate()} ${days[dt.getDay()]} ${String(dt.getHours()).padStart(2, "0")}時`;
+            const isCur = i === curIdx ? ' class="current-hour"' : "";
+            const popVal = (h.precipitation_probability && h.precipitation_probability[i] !== null) ? `${h.precipitation_probability[i]}%` : "--";
+            const rainVal = (h.precipitation && h.precipitation[i] !== null) ? `${h.precipitation[i].toFixed(1)}mm` : "--";
+            rowsHtml += `<tr${isCur}>
+              <td>${label}</td>
+              <td>${weatherShortIcon(h.weather_code[i])}</td>
+              <td>${h.temperature_2m[i].toFixed(1)}℃</td>
+              <td>${popVal}</td>
+              <td>${rainVal}</td>
+              <td>${windText(h.wind_direction_10m[i], h.wind_speed_10m[i])}</td>
+            </tr>`;
+          }
+          tbody.innerHTML = rowsHtml;
+        }
+
+        // 先7日間の変化予測テーブル（気象庁公式予報 ＋ 気象庁数値モデルの日中実態を統合）
+        const fcEl = document.getElementById("weather-forecast");
+        if (fcEl && daily && daily.time) {
+          let prevNoonPress = null;
+          let fcTable = `<div style="overflow-x:auto; margin-top:6px;">
+            <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:center; white-space:nowrap;">
+              <thead>
+                <tr style="border-bottom:1px solid #4b5563; color:#d1d5db;">
+                  <th style="padding:5px 4px;">日付</th>
+                  <th style="padding:5px 4px;">天気</th>
+                  <th style="padding:5px 4px;">最高 / 最低</th>
+                  <th style="padding:5px 4px;">降水確率</th>
+                  <th style="padding:5px 4px;">最大風速</th>
+                  <th style="padding:5px 4px;">日中気圧 (前日比)</th>
+                </tr>
+              </thead>
+              <tbody>`;
+
+          for (let dIdx = 0; dIdx < daily.time.length; dIdx++) {
+            const dStr = daily.time[dIdx];
+            const [yy, mm, dd] = dStr.split("-").map(Number);
+            const dt = new Date(yy, mm - 1, dd);
+            const dayLabel = `${mm}/${dd}(${days[dt.getDay()]})`;
+            const jmaDay = jmaDailyMap[dStr] || {};
+
+            const noonIdx = h.time.indexOf(`${dStr}T12:00`);
+            const noonPress = (noonIdx >= 0 && h.pressure_msl && h.pressure_msl[noonIdx] !== null) ? Math.round(h.pressure_msl[noonIdx]) : null;
+            let pressCell = "--";
+            if (noonPress !== null) {
+              if (prevNoonPress !== null) {
+                const diff = noonPress - prevNoonPress;
+                const diffColor = diff <= -4 ? "#ef4444" : (diff >= 4 ? "#38bdf8" : "#9ca3af");
+                const diffStr = diff >= 0 ? `+${diff}` : `${diff}`;
+                pressCell = `${noonPress}hPa <span style="color:${diffColor}; font-weight:700;">(${diffStr})</span>`;
+              } else {
+                pressCell = `${noonPress}hPa`;
+              }
+              prevNoonPress = noonPress;
+            }
+
+            // 気象庁公式予報の天気ラベル・降水確率・気温を優先し、無い場合のみ日中(6〜21時)数値から算出
+            let dayWeatherLabel = jmaDay.weatherLabel || null;
+            let dayPop = jmaDay.popMax !== undefined ? jmaDay.popMax : null;
+            if (!dayWeatherLabel || dayPop === null) {
+              let maxDayCode = 0;
+              let maxDayPop = 0;
+              for (let hh = 6; hh <= 21; hh++) {
+                const hKey = `${dStr}T${String(hh).padStart(2, "0")}:00`;
+                const hi = h.time.indexOf(hKey);
+                if (hi >= 0) {
+                  const c = h.weather_code[hi] || 0;
+                  const p = (h.precipitation_probability && h.precipitation_probability[hi] !== null) ? h.precipitation_probability[hi] : 0;
+                  if (c > maxDayCode) maxDayCode = c;
+                  if (p > maxDayPop) maxDayPop = p;
+                }
+              }
+              if (!dayWeatherLabel) dayWeatherLabel = weatherEmoji(maxDayCode);
+              if (dayPop === null) dayPop = maxDayPop;
+            }
+
+            const tMaxVal = jmaDay.tempMax !== undefined ? jmaDay.tempMax : daily.temperature_2m_max[dIdx];
+            const tMinVal = jmaDay.tempMin !== undefined ? jmaDay.tempMin : daily.temperature_2m_min[dIdx];
+            const wMax = (daily.wind_speed_10m_max[dIdx] || 0).toFixed(1);
+            const wDir = windDirName(daily.wind_direction_10m_dominant[dIdx]);
+
+            fcTable += `<tr style="border-bottom:1px solid #2e302b;">
+              <td style="padding:6px 4px; font-weight:700;">${dayLabel}</td>
+              <td style="padding:6px 4px;">${dayWeatherLabel}</td>
+              <td style="padding:6px 4px;"><span style="color:#f87171;">${tMaxVal.toFixed(1)}℃</span> / <span style="color:#60a5fa;">${tMinVal.toFixed(1)}℃</span></td>
+              <td style="padding:6px 4px;">${dayPop}%</td>
+              <td style="padding:6px 4px;">${wDir} ${wMax}m/s</td>
+              <td style="padding:6px 4px;">${pressCell}</td>
+            </tr>`;
+          }
+
+          fcTable += `</tbody></table></div>`;
+          fcEl.innerHTML = fcTable;
+        }
+      }
+    } catch (e) {
+      console.error("Open-Meteo JMA model error:", e);
     } finally {
       isFetchingData = false;
     }
