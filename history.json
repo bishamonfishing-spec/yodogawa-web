@@ -4544,8 +4544,8 @@
       "11-16": {
         "slotKey": "11-16",
         "slotLabel": "AM11:00〜PM16:59（当日11:00発表基準）",
-        "capturedAt": "2026-12-28 14:00",
-        "analysisText": "気圧は1021hPaで、直近3時間で-2.0hPa下降しており、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は西の風2.6m/sで、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は8.5℃（露点温度1.4℃・適度な湿度）、全雲量は42%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は17hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1009hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-28 14:08",
+        "analysisText": "気圧は1022hPaで、直近3時間で-2.0hPa下降しており、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は西の風2.6m/sで、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は8.0℃（露点温度1.4℃・適度な湿度）、全雲量は44%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は17hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1009hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/28(月)",
@@ -4553,8 +4553,8 @@
             "tempMax": "10.0",
             "tempMin": "-0.5",
             "popMax": "30%",
-            "windText": "南西 2.8m/s",
-            "noonPress": 1022,
+            "windText": "南西 2.6m/s",
+            "noonPress": 1023,
             "pressDiff": null
           },
           {
@@ -4565,7 +4565,7 @@
             "popMax": "20%",
             "windText": "西 3.1m/s",
             "noonPress": 1021,
-            "pressDiff": -1
+            "pressDiff": -2
           },
           {
             "dateLabel": "12/30(水)",
@@ -4573,7 +4573,7 @@
             "tempMax": "10.0",
             "tempMin": "5.0",
             "popMax": "10%",
-            "windText": "南西 1.4m/s",
+            "windText": "南西 1.3m/s",
             "noonPress": 1026,
             "pressDiff": 5
           },
@@ -4943,28 +4943,28 @@
       "hirakataUpdatedAt": "12/28 13:00"
     },
     "14:00": {
-      "updatedAt": "12/28 14:00",
+      "updatedAt": "12/28 14:08",
       "weatherSlot": "11-16",
       "tide": "中潮",
       "moon": "下弦(19.5)",
-      "pressure": "1021hPa",
+      "pressure": "1022hPa",
       "weatherStatus": "● 気圧の谷",
       "irregularReason": "",
       "weather": "🌤",
-      "temp": "8.5℃",
+      "temp": "8.0℃",
       "pop": "20%",
       "rain": "0.0mm",
       "wind": "西→2.6m/s",
       "setagawaFlow": "--.--",
-      "biwakoLevel": "--",
-      "amagaseFlow": "122.55",
+      "biwakoLevel": "+8",
+      "amagaseFlow": "122.53",
       "amagaseStorage": "58.66%【11731 (20000 x 10³m³)】",
-      "amagaseInflow": "123.23",
+      "amagaseInflow": "123.36",
       "hirakataLevel": "-3.62",
-      "hirakataWaterTemp": "9.5°C",
-      "hirakataTurbidity": "8.2度",
-      "hirakataDO": "11.1mg/L",
-      "hirakataUpdatedAt": "12/28 13:00"
+      "hirakataWaterTemp": "9.7°C",
+      "hirakataTurbidity": "8.8度",
+      "hirakataDO": "11.2mg/L",
+      "hirakataUpdatedAt": "12/28 14:00"
     }
   },
   "2026-12-24": {
