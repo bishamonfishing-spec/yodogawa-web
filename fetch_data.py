@@ -210,7 +210,6 @@ def parse_jma_weekly_map(jma_fc):
                 except ValueError:
                     pass
 
-    # 気象庁11時/17時発表で最高・最低が同値になった場合は、朝の最低気温側を破棄してモデル値で補完させる
     for d_key, info in jmap.items():
         if "tempMax" in info and "tempMin" in info and info["tempMax"] == info["tempMin"]:
             del info["tempMin"]
@@ -454,7 +453,6 @@ now = datetime.now(JST)
 tide_str, moon_str = calc_tide_and_moon(now)
 slot_key, slot_label = get_slot_info(now)
 
-# 前回保存された有効な琵琶湖水位・洗堰放流量を読み込んでおく（通信失敗時の安全網）
 prev_setagawa_flow = None
 prev_biwako_level = None
 if os.path.exists("data.json"):
@@ -557,91 +555,81 @@ try:
 except Exception as e:
     print("[SUII ERR]", e)
 
-# 3. 国交省 琵琶湖河川事務所 瀬田川洗堰 放流量 ＋ 琵琶湖水位
+# 3. 琵琶湖水位 ＆ 瀬田川洗堰 放流量（国交省 river.go.jp 公式観測所マスタ自動検索 ＋ 琵琶湖開発総合管理所）
 biwako_got_lvl = False
 biwako_got_flow = False
 
-# (A) 琵琶湖河川事務所 トップページ・JSデータ・XMLを総当たり
-for b_url in (
-    "https://www.kkr.mlit.go.jp/biwako/",
-    "https://www.kkr.mlit.go.jp/biwako/index.html",
-    "https://www.kkr.mlit.go.jp/biwako/hydrology.xml",
-    "https://www.kkr.mlit.go.jp/biwako/js/suimon.js",
-    "https://www.kkr.mlit.go.jp/biwako/data/suimon.json"
-):
+try:
+    master_dam_txt = fetch_text("https://www.river.go.jp/kawabou/file/files/master/obs/dam/220.json", referer="https://www.river.go.jp/kawabou/pcfull/tm")
+    master_dam = json.loads(master_dam_txt)
+    for item in master_dam if isinstance(master_dam, list) else master_dam.values():
+        if isinstance(item, dict) and ("瀬田川" in str(item.get("obsNm", "")) or "洗堰" in str(item.get("obsNm", ""))):
+            ofc = str(item.get("ofcCd", ""))
+            obs_c = str(item.get("obsCd", ""))
+            if ofc and obs_c:
+                for i in range(7):
+                    dt = base - timedelta(minutes=i * 10)
+                    u = f"https://www.river.go.jp/kawabou/file/files/tmlist/dam/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{ofc}007{obs_c}.json"
+                    try:
+                        d_obj = json.loads(fetch_text(u, referer="https://www.river.go.jp/kawabou/pcfull/tm"))
+                        disch = parse_float(d_obj.get("obsValue", {}).get("allDisch"))
+                        if disch is not None:
+                            data["setagawaFlow"] = f"{disch:.0f}" if disch.is_integer() else f"{disch:.2f}"
+                            biwako_got_flow = True
+                            break
+                    except Exception:
+                        continue
+            if biwako_got_flow:
+                break
+except Exception as e:
+    print("[BIWAKO DAM MASTER ERR]", e)
+
+try:
+    master_stg_txt = fetch_text("https://www.river.go.jp/kawabou/file/files/master/obs/stg/220.json", referer="https://www.river.go.jp/kawabou/pcfull/tm")
+    master_stg = json.loads(master_stg_txt)
+    biwako_vals = []
+    for item in master_stg if isinstance(master_stg, list) else master_stg.values():
+        if isinstance(item, dict) and any(k in str(item.get("obsNm", "")) for k in ("鳥居川", "彦根", "大溝", "片山", "三保ヶ崎")):
+            ofc = str(item.get("ofcCd", ""))
+            obs_c = str(item.get("obsCd", ""))
+            if ofc and obs_c:
+                for i in range(7):
+                    dt = base - timedelta(minutes=i * 10)
+                    u = f"https://www.river.go.jp/kawabou/file/files/tmlist/stg/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{ofc}004{obs_c}.json"
+                    try:
+                        s_obj = json.loads(fetch_text(u, referer="https://www.river.go.jp/kawabou/pcfull/tm"))
+                        stg = parse_float(s_obj.get("obsValue", {}).get("stg"))
+                        if stg is not None:
+                            if 80.0 <= stg <= 90.0:
+                                biwako_vals.append((stg - 84.371) * 100.0)
+                            elif -3.0 <= stg <= 3.0:
+                                biwako_vals.append(stg * 100.0)
+                            break
+                    except Exception:
+                        continue
+    if biwako_vals:
+        avg_cm = sum(biwako_vals) / len(biwako_vals)
+        data["biwakoLevel"] = format_signed_cm(avg_cm)
+        biwako_got_lvl = True
+except Exception as e:
+    print("[BIWAKO STG MASTER ERR]", e)
+
+if not (biwako_got_lvl and biwako_got_flow):
     try:
-        raw_txt = fetch_text(b_url)
-        plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_txt)).strip()
-
+        w_html = fetch_text("https://www.water.go.jp/kansai/biwako/")
+        w_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", w_html)).strip()
         if not biwako_got_lvl:
-            m_lvl = re.search(r"琵琶湖水位[^0-9+-]{0,25}([+-]?\d+(?:\.\d+)?)\s*cm", plain)
-            if not m_lvl:
-                m_lvl = re.search(r"<[^>]*?(?:biwako|lake|level|suii|wl)[^>]*?>\s*([+-]?[0-9]+(?:\.[0-9]+)?)", raw_txt, re.I)
-            if m_lvl:
-                lv = float(m_lvl.group(1))
-                if -3.0 <= lv <= 3.0 and "." in m_lvl.group(1):
-                    lv *= 100.0
-                data["biwakoLevel"] = format_signed_cm(lv)
+            m_l = re.search(r"(?:琵琶湖水位|湖水位)[^0-9+-]{0,20}([+-]?\d+(?:\.\d+)?)\s*cm", w_plain)
+            if m_l:
+                data["biwakoLevel"] = format_signed_cm(float(m_l.group(1)))
                 biwako_got_lvl = True
-
         if not biwako_got_flow:
-            m_flw = re.search(r"(?:洗堰放流量|全放流量)[^0-9]{0,25}(\d+(?:\.\d+)?)\s*m", plain)
-            if not m_flw:
-                m_flw = re.search(r"<[^>]*?(?:flow|discharge|weir|hou|ryu|outflow|seta)[^>]*?>\s*([0-9]+(?:\.[0-9]+)?)", raw_txt, re.I)
-            if m_flw:
-                data["setagawaFlow"] = m_flw.group(1)
+            m_f = re.search(r"(?:洗堰放流量|全放流量|放流量)[^0-9]{0,20}(\d+(?:\.\d+)?)\s*m", w_plain)
+            if m_f:
+                data["setagawaFlow"] = m_f.group(1)
                 biwako_got_flow = True
-
-        if biwako_got_lvl and biwako_got_flow:
-            break
-    except Exception:
-        continue
-
-# (B) 国交省 river.go.jp テレメトリー（瀬田川洗堰ダム: 2206600700001 / 琵琶湖鳥居川水位: 2206600400002 等）
-if not biwako_got_flow:
-    for dam_id in ("2206600700001", "2206600700002", "2206600700003"):
-        for i in range(7):
-            dt = base - timedelta(minutes=i * 10)
-            url = f"https://www.river.go.jp/kawabou/file/files/tmlist/dam/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{dam_id}.json"
-            try:
-                txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
-                obj = json.loads(txt)
-                obs = obj.get("obsValue", {})
-                disch = parse_float(obs.get("allDisch"))
-                if disch is not None:
-                    data["setagawaFlow"] = f"{disch:.0f}" if disch.is_integer() else f"{disch:.2f}"
-                    biwako_got_flow = True
-                    break
-            except Exception:
-                continue
-        if biwako_got_flow:
-            break
-
-if not biwako_got_lvl:
-    # 琵琶湖基準水位（T.P.+84.371m）との差（cm）を鳥居川等の水位テレメトリーから算出
-    for wl_id in ("2206600400002", "2206600400001", "2206600400003", "2206600400004"):
-        for i in range(7):
-            dt = base - timedelta(minutes=i * 10)
-            url = f"https://www.river.go.jp/kawabou/file/files/tmlist/stg/{dt.strftime('%Y%m%d')}/{dt.strftime('%H%M')}/{wl_id}.json"
-            try:
-                txt = fetch_text(url, referer="https://www.river.go.jp/kawabou/pcfull/tm")
-                obj = json.loads(txt)
-                obs = obj.get("obsValue", {})
-                stg = parse_float(obs.get("stg"))
-                if stg is not None:
-                    if 82.0 <= stg <= 87.0:
-                        cm_diff = (stg - 84.371) * 100.0
-                        data["biwakoLevel"] = format_signed_cm(cm_diff)
-                        biwako_got_lvl = True
-                        break
-                    elif -2.5 <= stg <= 2.5:
-                        data["biwakoLevel"] = format_signed_cm(stg * 100.0)
-                        biwako_got_lvl = True
-                        break
-            except Exception:
-                continue
-        if biwako_got_lvl:
-            break
+    except Exception as e:
+        print("[WATER.GO.JP ERR]", e)
 
 # 4. 国交省 river.go.jp 天ケ瀬ダム 放流量・貯水量・流入量
 for i in range(7):
