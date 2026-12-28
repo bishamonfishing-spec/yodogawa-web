@@ -8,7 +8,11 @@ from datetime import datetime, timedelta, timezone
 
 JST = timezone(timedelta(hours=9))
 DAYS_JP = ["日", "月", "火", "水", "木", "金", "土"]
-HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "ja,en-US;q=0.9,en;q=0.8"
+}
 
 def fetch_text(url, referer=None):
     req = urllib.request.Request(url, headers=HEADERS)
@@ -555,26 +559,69 @@ try:
 except Exception as e:
     print("[SUII ERR]", e)
 
-# 3. 琵琶湖水位 ＆ 瀬田川洗堰 放流量（水資源機構 琵琶湖開発総合管理所）
-try:
-    w_html = fetch_text("https://www.water.go.jp/kansai/biwako/")
-    w_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", w_html)).strip()
-    print("[WATER_PLAIN_SAMPLE]", w_plain[:800])
-    refs = re.findall(r'["\']([^"\']+\.(?:js|json|xml|csv|txt|php|cgi)[^"\']*)["\']', w_html, re.I)
-    print("[WATER_REFS]", refs[:15])
+# 3. 琵琶湖水位 ＆ 瀬田川洗堰 放流量
+biwako_got_lvl = False
+biwako_got_flow = False
 
-    m_l = re.search(r"(?:琵琶湖水位|湖水位|水位)[^0-9+-]{0,25}([+-]?\d+(?:\.\d+)?)\s*(?:cm|m)", w_plain)
-    if m_l:
-        lv = float(m_l.group(1))
-        if -3.0 <= lv <= 3.0 and "." in m_l.group(1):
-            lv *= 100.0
-        data["biwakoLevel"] = format_signed_cm(lv)
+# (A) 水資源機構 琵琶湖開発総合管理所（トップページ ＋ 琵琶湖管理データページ）
+for w_url in (
+    "https://www.water.go.jp/kansai/biwako/",
+    "https://www.water.go.jp/kansai/biwako/kanri/",
+    "https://www.water.go.jp/kansai/biwako/kanri/index.html",
+    "https://www.water.go.jp/kansai/biwako/data/index.html"
+):
+    try:
+        w_html = fetch_text(w_url, referer="https://www.water.go.jp/kansai/biwako/")
+        w_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", w_html)).strip()
+        if not biwako_got_lvl:
+            m_l = re.search(r"(?:琵琶湖水位|湖水位|水位)\s*[：:]?\s*([+-]?\d+(?:\.\d+)?)\s*cm", w_plain)
+            if m_l:
+                data["biwakoLevel"] = format_signed_cm(float(m_l.group(1)))
+                biwako_got_lvl = True
+        if not biwako_got_flow:
+            m_f = re.search(r"(?:洗堰放流量|全放流量|放流量)\s*[：:]?\s*(\d+(?:\.\d+)?)\s*m", w_plain)
+            if m_f:
+                data["setagawaFlow"] = m_f.group(1)
+                biwako_got_flow = True
+        if biwako_got_lvl and biwako_got_flow:
+            break
+    except Exception:
+        continue
 
-    m_f = re.search(r"(?:洗堰|全放流量|放流量)[^0-9]{0,25}(\d+(?:\.\d+)?)\s*m", w_plain)
-    if m_f:
-        data["setagawaFlow"] = m_f.group(1)
-except Exception as e:
-    print("[WATER.GO.JP ERR]", e)
+# (B) 国交省 琵琶湖河川事務所 トップページ（6時の琵琶湖水位 / 現在の洗堰放流量）
+if not (biwako_got_lvl and biwako_got_flow):
+    try:
+        b_html = fetch_text("https://www.kkr.mlit.go.jp/biwako/index.html", referer="https://www.kkr.mlit.go.jp/biwako/")
+        b_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", b_html)).strip()
+        if not biwako_got_lvl:
+            m_l2 = re.search(r"琵琶湖水位\s*([+-]?\d+(?:\.\d+)?)\s*cm", b_plain)
+            if m_l2:
+                data["biwakoLevel"] = format_signed_cm(float(m_l2.group(1)))
+                biwako_got_lvl = True
+        if not biwako_got_flow:
+            m_f2 = re.search(r"洗堰放流量\s*(\d+(?:\.\d+)?)\s*m", b_plain)
+            if m_f2:
+                data["setagawaFlow"] = m_f2.group(1)
+                biwako_got_flow = True
+    except Exception:
+        pass
+
+# (C) Yahoo!天気・災害 ダム情報（瀬田川洗堰）から放流量を取得
+if not biwako_got_flow:
+    for y_url in (
+        "https://typhoon.yahoo.co.jp/weather/river/dam/2206600700001/",
+        "https://weather.yahoo.co.jp/weather/river/dam/2206600700001/"
+    ):
+        try:
+            y_html = fetch_text(y_url)
+            y_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", y_html)).strip()
+            m_yf = re.search(r"(?:全放流量|放流量)[^0-9]{0,20}(\d+(?:\.\d+)?)\s*m", y_plain)
+            if m_yf:
+                data["setagawaFlow"] = m_yf.group(1)
+                biwako_got_flow = True
+                break
+        except Exception:
+            continue
 
 # 4. 国交省 river.go.jp 天ケ瀬ダム 放流量・貯水量・流入量
 for i in range(7):
