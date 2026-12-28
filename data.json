@@ -1,5 +1,5 @@
 {
-  "updatedAt": "12/28 12:11",
+  "updatedAt": "12/28 12:20",
   "dateKey": "2026-12-28",
   "hourKey": "12:00",
   "weatherSlot": "11-16",
@@ -7,7 +7,7 @@
   "moon": "下弦(19.4)",
   "pressure": "1022hPa",
   "pressureTrend": "↓ -1.6",
-  "weatherStatus": "⚠ 雷を伴",
+  "weatherStatus": "● 気圧の谷",
   "irregularReason": "",
   "irregularAlerts": [
     {
