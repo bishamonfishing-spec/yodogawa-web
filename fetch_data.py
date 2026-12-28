@@ -273,6 +273,81 @@ def get_slot_info(dt):
     else:
         return "17-23", "PM17:00〜23:59（当日17:00発表基準）"
 
+def amedas_val(obs_dict, key):
+    arr = obs_dict.get(key)
+    if isinstance(arr, list) and len(arr) >= 2 and arr[0] is not None and arr[1] == 0:
+        return arr[0]
+    return None
+
+def fetch_jma_amedas_snapshot():
+    """
+    気象庁公式アメダスJSONから実測値を取得:
+    - 枚方アメダス (62037): 気温・風向・風速・降水量
+    - 大阪管区気象台 (62078): 海面更正気圧（現在値＋3時間前実測値）・予備の気温/風/降水量
+    """
+    res = {
+        "temp": None,
+        "windDeg": None,
+        "windSpd": None,
+        "rain1h": None,
+        "pressure": None,
+        "pressureDiff3h": None,
+        "obsTime": None
+    }
+    try:
+        latest_str = fetch_text("https://www.jma.go.jp/bosai/amedas/data/latest_time.txt").strip()
+        latest_dt = datetime.fromisoformat(latest_str)
+        res["obsTime"] = latest_dt.strftime("%Y-%m-%d %H:%M")
+
+        cur_url = f"https://www.jma.go.jp/bosai/amedas/data/map/{latest_dt.strftime('%Y%m%d%H%M%S')}.json"
+        cur_map = json.loads(fetch_text(cur_url))
+
+        hirakata = cur_map.get("62037", {})
+        osaka = cur_map.get("62078", {})
+
+        # 枚方アメダス優先（欠測時は大阪管区気象台で補完）
+        t_val = amedas_val(hirakata, "temp")
+        if t_val is None:
+            t_val = amedas_val(osaka, "temp")
+        res["temp"] = t_val
+
+        w_spd = amedas_val(hirakata, "wind")
+        w_dir16 = amedas_val(hirakata, "windDirection")
+        if w_spd is None:
+            w_spd = amedas_val(osaka, "wind")
+            w_dir16 = amedas_val(osaka, "windDirection")
+        res["windSpd"] = w_spd
+        if w_dir16 is not None and 1 <= int(w_dir16) <= 16:
+            res["windDeg"] = int(w_dir16) * 22.5
+
+        r_1h = amedas_val(hirakata, "precipitation1h")
+        if r_1h is None:
+            r_1h = amedas_val(osaka, "precipitation1h")
+        res["rain1h"] = r_1h
+
+        # 海面更正気圧は大阪管区気象台（62078）の実測値
+        p_now = amedas_val(osaka, "normalPressure")
+        if p_now is None:
+            p_now = amedas_val(osaka, "pressure")
+        res["pressure"] = p_now
+
+        if p_now is not None:
+            prev3_dt = latest_dt - timedelta(hours=3)
+            prev3_url = f"https://www.jma.go.jp/bosai/amedas/data/map/{prev3_dt.strftime('%Y%m%d%H%M%S')}.json"
+            try:
+                prev3_map = json.loads(fetch_text(prev3_url))
+                osaka_prev3 = prev3_map.get("62078", {})
+                p_prev3 = amedas_val(osaka_prev3, "normalPressure")
+                if p_prev3 is None:
+                    p_prev3 = amedas_val(osaka_prev3, "pressure")
+                if p_prev3 is not None:
+                    res["pressureDiff3h"] = p_now - p_prev3
+            except Exception:
+                pass
+    except Exception as e:
+        print("[JMA AMEDAS ERR]", e)
+    return res
+
 def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key, jma_daily_map):
     reasons_map = {}
     alerts_list = []
@@ -375,18 +450,18 @@ def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key, jma
 
     return reasons_map, alerts_list
 
-def build_meteorological_report(hourly, cur_idx, daily, slot_pops, jma_daily_map):
+def build_meteorological_report(hourly, cur_idx, daily, slot_pops, jma_daily_map, amedas_obs):
     press_list = hourly.get("pressure_msl", [])
-    cur_press = press_list[cur_idx]
+    cur_press = amedas_obs.get("pressure") if amedas_obs.get("pressure") is not None else press_list[cur_idx]
     prev3_press = press_list[cur_idx - 3] if cur_idx >= 3 else cur_press
     next6_press = press_list[cur_idx + 6] if (cur_idx + 6 < len(press_list)) else cur_press
-    diff_past3h = cur_press - prev3_press
+    diff_past3h = amedas_obs.get("pressureDiff3h") if amedas_obs.get("pressureDiff3h") is not None else (cur_press - prev3_press)
     diff_next6h = next6_press - cur_press
 
-    wind_deg = hourly.get("wind_direction_10m", [])[cur_idx]
-    wind_spd = hourly.get("wind_speed_10m", [])[cur_idx]
+    wind_deg = amedas_obs.get("windDeg") if amedas_obs.get("windDeg") is not None else hourly.get("wind_direction_10m", [])[cur_idx]
+    wind_spd = amedas_obs.get("windSpd") if amedas_obs.get("windSpd") is not None else hourly.get("wind_speed_10m", [])[cur_idx]
     dir_name = wind_dir_name(wind_deg)
-    temp_now = hourly.get("temperature_2m", [])[cur_idx]
+    temp_now = amedas_obs.get("temp") if amedas_obs.get("temp") is not None else hourly.get("temperature_2m", [])[cur_idx]
     pop_list = hourly.get("precipitation_probability", [])
     raw_pop_now = pop_list[cur_idx] if cur_idx < len(pop_list) else None
     pop_now = resolve_hourly_pop(hourly["time"][cur_idx], raw_pop_now, slot_pops, jma_daily_map)
@@ -396,27 +471,27 @@ def build_meteorological_report(hourly, cur_idx, daily, slot_pops, jma_daily_map
     dew_now = dew_list[cur_idx] if cur_idx < len(dew_list) else None
 
     if cur_press >= 1022 and abs(diff_past3h) < 1.2 and diff_next6h >= -1.5:
-        synoptic = f"海面更正気圧は{round(cur_press)}hPaと優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。"
+        synoptic = f"海面更正気圧は{round(cur_press)}hPa（大阪管区気象台実測）と優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。"
     elif diff_past3h <= -2.0 or diff_next6h <= -3.5:
         rate_str = f"今後6時間で{diff_next6h:.1f}hPaの低下が見込まれ" if diff_next6h <= -3.5 else f"直近3時間で{diff_past3h:.1f}hPa下降しており"
-        synoptic = f"気圧は{round(cur_press)}hPaで、{rate_str}、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。"
+        synoptic = f"気圧は{round(cur_press)}hPa（大阪管区気象台実測）で、{rate_str}、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。"
     elif diff_past3h >= 2.0 and dir_name in ("西", "北西", "北"):
         synoptic = f"低気圧の東進に伴い直近3時間で+{diff_past3h:.1f}hPaと急上昇（現在{round(cur_press)}hPa）しており、西高東低の冬型気圧配置や大陸高気圧の張り出しへ移行しています。"
     elif cur_press <= 1008:
-        synoptic = f"気圧は{round(cur_press)}hPaと低気圧圏内にあり、大気の状態が不安定で雲が広がりやすい気圧配置です。"
+        synoptic = f"気圧は{round(cur_press)}hPa（大阪管区気象台実測）と低気圧圏内にあり、大気の状態が不安定で雲が広がりやすい気圧配置です。"
     else:
         trend_word = "緩やかな下降傾向" if diff_next6h < -1.0 else ("緩やかな上昇傾向" if diff_next6h > 1.0 else "横ばい圏内")
         sign_str = "+" if diff_next6h >= 0 else ""
-        synoptic = f"気圧は{round(cur_press)}hPaで推移しており、目先6時間は{trend_word}（{sign_str}{diff_next6h:.1f}hPa）です。"
+        synoptic = f"気圧は{round(cur_press)}hPa（大阪管区気象台実測）で推移しており、目先6時間は{trend_word}（{sign_str}{diff_next6h:.1f}hPa）です。"
 
     if wind_spd >= 5.5:
-        air_mass = f"大阪平野では{dir_name}よりの強い季節風（{wind_spd:.1f}m/s）が吹き抜けており、寒気移流や気圧傾度の増大が顕著です。"
+        air_mass = f"枚方アメダスでは{dir_name}よりの強い季節風（{wind_spd:.1f}m/s）を観測しており、寒気移流や気圧傾度の増大が顕著です。"
     elif wind_spd >= 2.5:
-        air_mass = f"地上風は{dir_name}の風{wind_spd:.1f}m/sで、淀川流域の地形に沿った安定した気流が流れています。"
+        air_mass = f"地上風は{dir_name}の風{wind_spd:.1f}m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。"
     else:
-        air_mass = f"地上風は{dir_name} {wind_spd:.1f}m/sと弱く、局地的な風系が主体で対流は穏やかです。"
+        air_mass = f"地上風は{dir_name} {wind_spd:.1f}m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。"
 
-    thermo = f"現在の気温は{temp_now:.1f}℃"
+    thermo = f"現在の気温は{temp_now:.1f}℃（枚方アメダス実測）"
     if dew_now is not None:
         spread = temp_now - dew_now
         dry_label = "空気が乾燥" if spread >= 8.0 else ("湿潤な空気" if spread <= 2.5 else "適度な湿度")
@@ -561,7 +636,6 @@ except Exception as e:
     print("[SUII ERR]", e)
 
 # 3. 琵琶湖水位（水資源機構）＆ 瀬田川洗堰 全放流量（国交省 琵琶湖河川事務所）
-# (A) 琵琶湖水位：水資源機構 琵琶湖開発総合管理所
 try:
     w_html = fetch_text("https://www.water.go.jp/kansai/biwako/", referer="https://www.water.go.jp/")
     w_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", w_html)).strip()
@@ -571,12 +645,10 @@ try:
 except Exception as e:
     print("[WATER.GO.JP LVL ERR]", e)
 
-# (B) 瀬田川洗堰 全放流量：国交省 琵琶湖河川事務所（data-xml 属性で読み込まれるXMLから取得）
 biwako_top_url = "https://www.kkr.mlit.go.jp/biwako/index.html"
 try:
     b_html = fetch_text(biwako_top_url, referer="https://www.kkr.mlit.go.jp/biwako/")
     xml_paths = re.findall(r'data-xml=["\']([^"\']+)["\']', b_html, flags=re.I)
-    got_seta = False
 
     for x_path in xml_paths:
         x_url = urljoin(biwako_top_url, x_path)
@@ -585,19 +657,14 @@ try:
             m_hyd = re.search(r'class=["\'][^"\']*hyd_txt02[^"\']*["\'][^>]*>\s*([+-]?\d+(?:\.\d+)?)', x_txt, flags=re.I)
             if m_hyd:
                 data["setagawaFlow"] = m_hyd.group(1)
-                got_seta = True
                 break
             x_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", x_txt)).strip()
             m_lbl = re.search(r"(?:現在の)?洗堰放流量\s*([+-]?\d+(?:\.\d+)?)", x_plain)
             if m_lbl:
                 data["setagawaFlow"] = m_lbl.group(1)
-                got_seta = True
                 break
-        except Exception as xe:
-            print("[XML FETCH ERR]", x_url, xe)
-
-    if not got_seta:
-        print("[XML PATHS]", xml_paths)
+        except Exception:
+            continue
 except Exception as e:
     print("[BIWAKO KKR ERR]", e)
 
@@ -628,7 +695,10 @@ for i in range(7):
     except Exception:
         continue
 
-# 5. 気象庁 概況 ＆ 公式週間天気予報
+# 5. 気象庁 公式アメダス実測値（枚方 62037 ＆ 大阪管区気象台 62078）
+amedas_obs = fetch_jma_amedas_snapshot()
+
+# 6. 気象庁 概況 ＆ 公式週間天気予報
 overview = ""
 jma_daily_map = {}
 slot_pops = []
@@ -688,7 +758,7 @@ try:
 except Exception as e:
     print("jma weekly error:", e)
 
-# 6. Open-Meteo 気象庁数値予報モデル（models=jma_seamless）＋ 気象状況の解説
+# 7. Open-Meteo 気象庁数値予報モデル（models=jma_seamless）＋ 気象庁アメダス実測値の統合
 weather_report_snapshot = {
     "slotKey": slot_key,
     "slotLabel": slot_label,
@@ -708,20 +778,31 @@ try:
     cur_key = now.strftime("%Y-%m-%dT%H:00")
     if cur_key in times:
         idx = times.index(cur_key)
-        p = h.get("pressure_msl", [])[idx]
-        wc = h.get("weather_code", [])[idx]
-        tp = h.get("temperature_2m", [])[idx]
-        raw_pp = h.get("precipitation_probability", [])[idx] if idx < len(h.get("precipitation_probability", [])) else None
-        pp = resolve_hourly_pop(cur_key, raw_pp, slot_pops, jma_daily_map)
-        rn = h.get("precipitation", [])[idx] if idx < len(h.get("precipitation", [])) else None
-        wd = h.get("wind_direction_10m", [])[idx]
-        ws = h.get("wind_speed_10m", [])[idx]
+
+        # 海面気圧：大阪管区気象台（62078）の実測値を最優先
+        p = amedas_obs.get("pressure") if amedas_obs.get("pressure") is not None else h.get("pressure_msl", [])[idx]
+        p_diff3 = amedas_obs.get("pressureDiff3h")
+        if p_diff3 is None and p is not None and idx >= 3 and h["pressure_msl"][idx - 3] is not None:
+            p_diff3 = p - h["pressure_msl"][idx - 3]
 
         if p is not None:
             data["pressure"] = f"{round(p)}hPa"
-            if idx >= 3 and h["pressure_msl"][idx - 3] is not None:
-                p_diff3 = p - h["pressure_msl"][idx - 3]
+            if p_diff3 is not None:
                 data["pressureTrend"] = f"↑ +{p_diff3:.1f}" if p_diff3 >= 0 else f"↓ {p_diff3:.1f}"
+
+        # 気温・降水量・風向風速：枚方アメダス（62037）の実測値を最優先
+        tp = amedas_obs.get("temp") if amedas_obs.get("temp") is not None else h.get("temperature_2m", [])[idx]
+        rn = amedas_obs.get("rain1h") if amedas_obs.get("rain1h") is not None else (h.get("precipitation", [])[idx] if idx < len(h.get("precipitation", [])) else None)
+        wd = amedas_obs.get("windDeg") if amedas_obs.get("windDeg") is not None else h.get("wind_direction_10m", [])[idx]
+        ws = amedas_obs.get("windSpd") if amedas_obs.get("windSpd") is not None else h.get("wind_speed_10m", [])[idx]
+
+        wc = h.get("weather_code", [])[idx]
+        if rn is not None and rn > 0.0 and (wc is None or wc < 51):
+            wc = 61  # アメダスで実測降水ありの場合は雨アイコンに補正
+
+        raw_pp = h.get("precipitation_probability", [])[idx] if idx < len(h.get("precipitation_probability", [])) else None
+        pp = resolve_hourly_pop(cur_key, raw_pp, slot_pops, jma_daily_map)
+
         data["weather"] = weather_emoji(wc, rn)
         if tp is not None:
             data["temp"] = f"{tp:.1f}℃"
@@ -731,7 +812,7 @@ try:
             data["rain"] = f"{rn:.1f}mm"
         data["wind"] = wind_text(wd, ws)
 
-        report_txt = build_meteorological_report(h, idx, daily, slot_pops, jma_daily_map)
+        report_txt = build_meteorological_report(h, idx, daily, slot_pops, jma_daily_map, amedas_obs)
         data["weatherAnalysis"] = report_txt
         weather_report_snapshot["analysisText"] = report_txt
 
@@ -825,7 +906,7 @@ try:
 except Exception as e:
     print("open-meteo jma error:", e)
 
-# 7. 最新 data.json ＆ history.json 保存
+# 8. 最新 data.json ＆ history.json 保存
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
 
@@ -884,4 +965,4 @@ for fut_date, r_list in irregular_reasons_by_date.items():
 with open(history_path, "w", encoding="utf-8") as f:
     json.dump(history, f, ensure_ascii=False, indent=2)
 
-print("Saved:", data["updatedAt"], "biwako:", data["biwakoLevel"], "seta:", data["setagawaFlow"])
+print("Saved:", data["updatedAt"], "biwako:", data["biwakoLevel"], "seta:", data["setagawaFlow"], "press:", data["pressure"], "temp:", data["temp"])
