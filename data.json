@@ -1,12 +1,12 @@
 {
-  "updatedAt": "12/28 15:57",
+  "updatedAt": "12/28 16:01",
   "dateKey": "2026-12-28",
-  "hourKey": "15:00",
+  "hourKey": "16:00",
   "weatherSlot": "11-16",
   "tide": "中潮",
   "moon": "下弦(19.6)",
   "pressure": "1022hPa",
-  "pressureTrend": "↓ -1.0",
+  "pressureTrend": "↑ +0.4",
   "weatherStatus": "● 気圧の谷",
   "irregularReason": "",
   "irregularAlerts": [
@@ -20,21 +20,21 @@
     }
   ],
   "weather": "🌤",
-  "temp": "7.8℃",
+  "temp": "7.6℃",
   "pop": "20%",
   "rain": "0.0mm",
-  "wind": "西→2.5m/s",
-  "setagawaFlow": "--.--",
+  "wind": "西→1.9m/s",
+  "setagawaFlow": "120",
   "biwakoLevel": "+8",
   "amagaseFlow": "122.92",
   "amagaseStorage": "58.72%【11744 (20000 x 10³m³)】",
   "amagaseInflow": "126.52",
   "hirakataLevel": "-3.56",
-  "hirakataWaterTemp": "9.8°C",
-  "hirakataTurbidity": "7.9度",
-  "hirakataDO": "11.2mg/L",
-  "hirakataUpdatedAt": "12/28 15:00",
-  "weatherAnalysis": "気圧は1022hPaで推移しており、目先6時間は緩やかな上昇傾向（+1.6hPa）です。 地上風は西 2.5m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は7.8℃（露点温度2.3℃・適度な湿度）、全雲量は48%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は17hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1009hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+  "hirakataWaterTemp": "9.7°C",
+  "hirakataTurbidity": "7.8度",
+  "hirakataDO": "11.3mg/L",
+  "hirakataUpdatedAt": "12/28 16:00",
+  "weatherAnalysis": "気圧は1022hPaで推移しており、目先6時間は緩やかな上昇傾向（+1.2hPa）です。 地上風は西 1.9m/sと弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は7.6℃（露点温度2.7℃・適度な湿度）、全雲量は28%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は17hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1009hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
   "dailyForecast": [
     {
       "dateLabel": "12/28(月)",
@@ -118,15 +118,6 @@
     "・1/4(月)：降水確率 20% ／ 最低 4℃・最高 9℃ ［信頼度:A］"
   ],
   "hourlyForecast": [
-    {
-      "timeKey": "2026-12-28T12:00",
-      "label": "12/28 月 12時",
-      "icon": "🌤",
-      "temp": "6.8℃",
-      "pop": "20%",
-      "rain": "0.0mm",
-      "wind": "西→2.5m/s"
-    },
     {
       "timeKey": "2026-12-28T13:00",
       "label": "12/28 月 13時",
@@ -252,6 +243,15 @@
       "pop": "20%",
       "rain": "0.0mm",
       "wind": "南↑1.3m/s"
+    },
+    {
+      "timeKey": "2026-12-29T03:00",
+      "label": "12/29 火 03時",
+      "icon": "🌤",
+      "temp": "4.7℃",
+      "pop": "20%",
+      "rain": "0.0mm",
+      "wind": "南↑1.5m/s"
     }
   ]
 }
