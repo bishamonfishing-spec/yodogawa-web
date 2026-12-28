@@ -575,73 +575,58 @@ try:
 except Exception as e:
     print("[WATER.GO.JP LVL ERR]", e)
 
-# (B) 瀬田川洗堰 全放流量：国交省 琵琶湖河川事務所（https://www.kkr.mlit.go.jp/biwako/index.html）
+# (B) 瀬田川洗堰 全放流量：国交省 琵琶湖河川事務所（hyd_txt02 を書き換えている外部JS・データファイルを解析）
 biwako_top_url = "https://www.kkr.mlit.go.jp/biwako/index.html"
 try:
     b_html = fetch_text(biwako_top_url, referer="https://www.kkr.mlit.go.jp/biwako/")
-    b_no_script = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", b_html, flags=re.I | re.S)
-    b_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", b_no_script)).strip()
 
-    # 1) HTML直書きの場合
-    m_f = re.search(r"(?:現在の)?洗堰放流量\s*(\d+(?:\.\d+)?)", b_plain)
-    if m_f:
-        data["setagawaFlow"] = m_f.group(1)
-        biwako_got_flow = True
+    js_sources = []
+    for inline_js in re.findall(r"<script[^>]*>(.*?)</script>", b_html, flags=re.I | re.S):
+        if inline_js.strip():
+            js_sources.append(("inline", inline_js))
 
-    # 2) iframe で水文情報ボックスを読み込んでいる場合
-    if not biwako_got_flow:
-        for iframe_src in re.findall(r'<iframe[^>]+src=["\']([^"\']+)["\']', b_html, flags=re.I):
-            try:
-                if_url = urljoin(biwako_top_url, iframe_src)
-                if_html = fetch_text(if_url, referer=biwako_top_url)
-                if_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", if_html, flags=re.I | re.S))).strip()
-                m_if = re.search(r"(?:現在の)?洗堰放流量\s*(\d+(?:\.\d+)?)", if_plain)
-                if m_if:
-                    data["setagawaFlow"] = m_if.group(1)
-                    biwako_got_flow = True
-                    break
-            except Exception:
-                continue
+    for src in re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', b_html, flags=re.I):
+        if any(x in src.lower() for x in ("google", "twitter", "analytics", "gtag", "jquery")):
+            continue
+        s_url = urljoin(biwako_top_url, src)
+        try:
+            js_sources.append((s_url, fetch_text(s_url, referer=biwako_top_url)))
+        except Exception:
+            continue
 
-    # 3) JavaScript / 外部データファイル（XML/JSON/JS）から「現在の洗堰放流量」の要素IDに流し込んでいる場合
-    if not biwako_got_flow:
-        m_id = re.search(r"(?:現在の)?洗堰放流量.{0,120}?id=[\"']([^\"']+)[\"']", b_html, flags=re.I | re.S)
-        target_id = m_id.group(1) if m_id else None
-
-        scripts_text = "\n".join(re.findall(r"<script[^>]*>(.*?)</script>", b_html, flags=re.I | re.S))
-        for src in re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', b_html, flags=re.I):
-            if any(x in src.lower() for x in ("google", "twitter", "analytics", "gtag", "jquery")):
-                continue
-            try:
-                s_url = urljoin(biwako_top_url, src)
-                scripts_text += "\n" + fetch_text(s_url, referer=biwako_top_url)
-            except Exception:
-                continue
-
-        if target_id:
-            m_js_val = re.search(re.escape(target_id) + r'["\'\)\]]{0,10}\s*(?:\.[a-zA-Z]+\s*)?=\s*["\']?(\d+(?:\.\d+)?)', scripts_text)
-            if m_js_val:
-                data["setagawaFlow"] = m_js_val.group(1)
-                biwako_got_flow = True
-
-        if not biwako_got_flow:
-            for data_path in re.findall(r'["\']([^"\']+\.(?:xml|json|csv|txt|dat))["\']', scripts_text, flags=re.I):
+    hyd_js_dump = []
+    for s_name, js_txt in js_sources:
+        if "hyd_txt02" in js_txt or "hyd_txt" in js_txt:
+            hyd_js_dump.append(f"[{s_name}] {re.sub(r'\\s+', ' ', js_txt)[:500]}")
+            for d_path in re.findall(r'["\']([^"\']+\.(?:csv|json|xml|txt|dat|php|cgi)[^"\']*)["\']', js_txt, flags=re.I):
+                d_url = urljoin(s_name if s_name.startswith("http") else biwako_top_url, d_path)
                 try:
-                    d_url = urljoin(biwako_top_url, data_path)
                     d_txt = fetch_text(d_url, referer=biwako_top_url)
-                    d_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", d_txt)).strip()
-                    m_df = re.search(r"(?:洗堰放流量|全放流量|放流量|flow|discharge|ryuryo|hou)[^0-9]{0,20}(\d+(?:\.\d+)?)", d_plain, flags=re.I)
+                    # CSV / カンマ区切り・改行区切りの場合（水位,放流量,雨量 の並び等を想定）
+                    nums = re.findall(r"[+-]?\d+(?:\.\d+)?", d_txt)
+                    m_df = re.search(r"(?:洗堰放流量|全放流量|放流量|flow|discharge)[^0-9]{0,20}(\d+(?:\.\d+)?)", d_txt, flags=re.I)
                     if m_df:
                         data["setagawaFlow"] = m_df.group(1)
                         biwako_got_flow = True
                         break
+                    elif len(nums) >= 2:
+                        # 琵琶湖水文CSV形式（例: 日付, 時刻, 水位, 放流量, 雨量）
+                        for idx_n in range(len(nums) - 1):
+                            v1 = float(nums[idx_n])
+                            v2 = float(nums[idx_n + 1])
+                            if -100 <= v1 <= 150 and 10 <= v2 <= 1500:
+                                data["setagawaFlow"] = nums[idx_n + 1]
+                                biwako_got_flow = True
+                                break
+                    if biwako_got_flow:
+                        break
                 except Exception:
                     continue
+        if biwako_got_flow:
+            break
 
     if not biwako_got_flow:
-        idx_k = b_html.find("洗堰放流量")
-        snippet = re.sub(r"\s+", " ", b_html[max(0, idx_k - 30):idx_k + 180]) if idx_k != -1 else "NOT_FOUND"
-        print("[SETA DEBUG]", snippet)
+        print("[HYD_JS_DUMP]", " || ".join(hyd_js_dump) if hyd_js_dump else "NO_HYD_JS_FOUND")
 except Exception as e:
     print("[BIWAKO KKR ERR]", e)
 
