@@ -3,6 +3,7 @@ import math
 import os
 import re
 import urllib.request
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 JST = timezone(timedelta(hours=9))
@@ -58,9 +59,12 @@ def calc_tide_and_moon(dt):
         m_name = "下弦"
     return tide, f"{m_name}({age:.1f})"
 
-def weather_emoji(code):
+def weather_emoji(code, precip=None):
     if code is None:
         return "--"
+    # 0.3mm未満の微弱な霧雨ノイズ（51〜55）は曇り扱いにして誤判定を防ぐ
+    if 51 <= code <= 55 and (precip is None or precip < 0.3):
+        return "☁"
     if code == 0:
         return "☀"
     if code <= 2:
@@ -77,9 +81,11 @@ def weather_emoji(code):
         return "🌦"
     return "⛈"
 
-def weather_label_full(code):
+def weather_label_full(code, precip=None):
     if code is None:
         return "--"
+    if 51 <= code <= 55 and (precip is None or precip < 0.3):
+        return "☁ 曇り"
     if code == 0:
         return "☀ 快晴"
     if code <= 2:
@@ -254,6 +260,7 @@ def get_slot_info(dt):
 
 def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key, jma_daily_map):
     reasons_map = {}
+    alerts_list = []
     d_times = daily.get("time", [])
     h_times = hourly.get("time", [])
     press_list = hourly.get("pressure_msl", [])
@@ -263,6 +270,8 @@ def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key, jma
     prev_noon_p = None
     for d_idx, d_str in enumerate(d_times):
         _, mm, dd = map(int, d_str.split("-"))
+        w_idx = (datetime(int(d_str[:4]), mm, dd, tzinfo=JST).weekday() + 1) % 7
+        day_lbl = f"{mm}/{dd}({DAYS_JP[w_idx]})"
         jma_day = jma_daily_map.get(d_str, {})
         noon_key = f"{d_str}T12:00"
         noon_p = round(press_list[h_times.index(noon_key)]) if (noon_key in h_times and press_list[h_times.index(noon_key)] is not None) else None
@@ -274,7 +283,7 @@ def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key, jma
         w_max = daily["wind_speed_10m_max"][d_idx] or 0
         w_dir = wind_dir_name(daily["wind_direction_10m_dominant"][d_idx])
         daily_rain = (daily.get("precipitation_sum", [0] * len(d_times))[d_idx]) or 0
-        weather_str = jma_day.get("weatherLabel") or weather_label_full(w_code)
+        weather_str = jma_day.get("weatherLabel") or weather_label_full(w_code, daily_rain)
 
         max_h_rain = 0.0
         has_thunder = False
@@ -290,19 +299,41 @@ def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key, jma
         day_reasons = []
         if p_diff <= -10 or (noon_p is not None and noon_p <= 996):
             day_reasons.append("爆弾低気圧・急低下")
+            alerts_list.append({
+                "title": f"警告！爆弾低気圧・急速な気圧低下が {day_lbl} 頃に発生する可能性があります！",
+                "detail": f"日中気圧が前日比 {p_diff}hPa（{noon_p}hPa）まで急降下する予測です。荒天や強風に警戒してください。"
+            })
 
         is_winter = mm in (12, 1, 2, 3)
         is_snow = ("雪" in weather_str) or (71 <= w_code <= 77) or w_code in (85, 86)
         if is_winter and (is_snow or (t_min <= -0.5 and p_diff >= 5) or (t_min <= -2.0 and t_max <= 7.0)):
             day_reasons.append("冬将軍到来")
+            diff_note = f"前日比+{p_diff}hPaの気圧上昇とともに" if p_diff >= 4 else ""
+            alerts_list.append({
+                "title": f"警告！冬将軍（強い寒波・冬型気圧配置）が {day_lbl} 頃に到来する可能性があります！",
+                "detail": f"{diff_note}最低気温 {t_min:.1f}℃・最高 {t_max:.1f}℃（{weather_str} / {w_dir} {w_max:.1f}m/s）の強い冷え込み予測です。"
+            })
 
         if max_h_rain >= 15.0 or daily_rain >= 45.0 or has_thunder:
             day_reasons.append("ゲリラ豪雨・雷雨" if has_thunder else "豪雨警戒")
+            rain_lbl = "雷を伴う激しい雨（スコール・ゲリラ豪雨）" if has_thunder else "まとまった大雨・豪雨"
+            alerts_list.append({
+                "title": f"警告！{rain_lbl}が {day_lbl} 頃に発生する可能性があります！",
+                "detail": f"時間最大降水量 {max_h_rain:.1f}mm / 日降水量 {daily_rain:.1f}mm が予測されています。急な増水に注意してください。"
+            })
 
         if mm in (2, 3) and w_dir in ("南", "南東", "南西") and w_max >= 8.5 and t_max >= 14.0:
             day_reasons.append("春一番・強風")
+            alerts_list.append({
+                "title": f"警告！春一番（暖かく強い南風）が {day_lbl} 頃に吹く可能性があります！",
+                "detail": f"{w_dir}の最大風速 {w_max:.1f}m/s・最高気温 {t_max:.1f}℃ の予測です。突風や急な気温上昇に注意してください。"
+            })
         elif w_max >= 10.0:
             day_reasons.append("暴風警戒")
+            alerts_list.append({
+                "title": f"警告！暴風レベルの強風が {day_lbl} 頃に吹く可能性があります！",
+                "detail": f"{w_dir}の最大風速 {w_max:.1f}m/s が予測されています。"
+            })
 
         if day_reasons:
             reasons_map[d_str] = day_reasons
@@ -311,13 +342,23 @@ def detect_irregular_reasons_by_date(hourly, daily, jma_overview, today_key, jma
             prev_noon_p = noon_p
 
     if jma_overview:
-        for kw, lbl in [("線状降水帯", "線状降水帯"), ("台風", "台風接近"), ("熱帯低気圧", "熱帯低気圧"), ("黄砂", "黄砂飛来"), ("フェーン現象", "フェーン現象")]:
+        for kw, lbl, full_lbl in [
+            ("線状降水帯", "線状降水帯", "線状降水帯による猛烈な大雨"),
+            ("台風", "台風接近", "台風の接近・通過"),
+            ("熱帯低気圧", "熱帯低気圧", "熱帯低気圧の接近"),
+            ("黄砂", "黄砂飛来", "黄砂の飛来"),
+            ("フェーン現象", "フェーン現象", "フェーン現象による異常高温")
+        ]:
             if kw in jma_overview:
                 reasons_map.setdefault(today_key, [])
                 if lbl not in reasons_map[today_key]:
                     reasons_map[today_key].insert(0, lbl)
+                alerts_list.insert(0, {
+                    "title": f"警告！{full_lbl}が直近（今日〜明日頃）に発生する可能性があります！",
+                    "detail": f"気象庁の最新気象概況に「{kw}」に関する記述が発表されています。"
+                })
 
-    return reasons_map
+    return reasons_map, alerts_list
 
 def build_meteorological_report(hourly, cur_idx, daily, slot_pops, jma_daily_map):
     press_list = hourly.get("pressure_msl", [])
@@ -410,8 +451,10 @@ data = {
     "tide": tide_str,
     "moon": moon_str,
     "pressure": "----hPa",
+    "pressureTrend": "",
     "weatherStatus": "平常",
     "irregularReason": "",
+    "irregularAlerts": [],
     "weather": "--",
     "temp": "--",
     "pop": "--",
@@ -426,7 +469,11 @@ data = {
     "hirakataWaterTemp": "--°C",
     "hirakataTurbidity": "--度",
     "hirakataDO": "--mg/L",
-    "hirakataUpdatedAt": "--/-- --:--"
+    "hirakataUpdatedAt": "--/-- --:--",
+    "weatherAnalysis": "",
+    "dailyForecast": [],
+    "jmaWeekly": [],
+    "hourlyForecast": []
 }
 
 base = now.replace(minute=(now.minute // 10) * 10, second=0, microsecond=0)
@@ -586,6 +633,7 @@ try:
             raw_max = area_t.get("tempsMax", [])[i] if i < len(area_t.get("tempsMax", [])) and area_t["tempsMax"][i] != "" else fb.get("tempMax", "--")
             rel_str = f"［信頼度:{rel_v}］" if rel_v else ""
             jma_lines.append(f"・{md}：降水確率 {raw_p}% ／ 最低 {raw_min}℃・最高 {raw_max}℃ {rel_str}".strip())
+    data["jmaWeekly"] = jma_lines
 except Exception as e:
     print("jma weekly error:", e)
 
@@ -620,7 +668,10 @@ try:
 
         if p is not None:
             data["pressure"] = f"{round(p)}hPa"
-        data["weather"] = weather_emoji(wc)
+            if idx >= 3 and h["pressure_msl"][idx - 3] is not None:
+                p_diff3 = p - h["pressure_msl"][idx - 3]
+                data["pressureTrend"] = f"↑ +{p_diff3:.1f}" if p_diff3 >= 0 else f"↓ {p_diff3:.1f}"
+        data["weather"] = weather_emoji(wc, rn)
         if tp is not None:
             data["temp"] = f"{tp:.1f}℃"
         if pp is not None:
@@ -629,9 +680,32 @@ try:
             data["rain"] = f"{rn:.1f}mm"
         data["wind"] = wind_text(wd, ws)
 
-        weather_report_snapshot["analysisText"] = build_meteorological_report(h, idx, daily, slot_pops, jma_daily_map)
+        report_txt = build_meteorological_report(h, idx, daily, slot_pops, jma_daily_map)
+        data["weatherAnalysis"] = report_txt
+        weather_report_snapshot["analysisText"] = report_txt
 
-    irregular_reasons_by_date = detect_irregular_reasons_by_date(h, daily, overview, data["dateKey"], jma_daily_map)
+        # 時間別テーブル用データ（前3時間〜先12時間）
+        start_i = max(0, idx - 3)
+        end_i = min(len(times), idx + 12)
+        for i in range(start_i, end_i):
+            dt_i = datetime.fromisoformat(f"{times[i]}+09:00")
+            w_idx_i = (dt_i.weekday() + 1) % 7
+            lbl_i = f"{dt_i.month}/{dt_i.day} {DAYS_JP[w_idx_i]} {dt_i.hour:02d}時"
+            rp_i = h["precipitation_probability"][i] if i < len(h.get("precipitation_probability", [])) else None
+            pop_i = resolve_hourly_pop(times[i], rp_i, slot_pops, jma_daily_map)
+            rn_i = h["precipitation"][i] if i < len(h.get("precipitation", [])) else None
+            data["hourlyForecast"].append({
+                "timeKey": times[i],
+                "label": lbl_i,
+                "icon": weather_emoji(h["weather_code"][i], rn_i),
+                "temp": f"{h['temperature_2m'][i]:.1f}℃",
+                "pop": f"{pop_i}%" if pop_i is not None else "--",
+                "rain": f"{rn_i:.1f}mm" if rn_i is not None else "--",
+                "wind": wind_text(h["wind_direction_10m"][i], h["wind_speed_10m"][i])
+            })
+
+    irregular_reasons_by_date, alerts_list = detect_irregular_reasons_by_date(h, daily, overview, data["dateKey"], jma_daily_map)
+    data["irregularAlerts"] = alerts_list
     today_reasons = irregular_reasons_by_date.get(data["dateKey"], [])
     if today_reasons:
         reason_str = "・".join(today_reasons)
@@ -657,28 +731,35 @@ try:
         day_w_label = jma_day.get("weatherLabel")
         day_pop = jma_day.get("popMax")
         if day_w_label is None or day_pop is None:
-            max_dc = 0
+            day_labels = []
             max_dp = 0
             for hh in range(6, 22):
                 hk = f"{d_str}T{hh:02d}:00"
                 if hk in times:
                     hi = times.index(hk)
-                    c_val = h["weather_code"][hi] or 0
+                    c_val = h["weather_code"][hi]
+                    rn_v = h["precipitation"][hi] if hi < len(h.get("precipitation", [])) else 0
+                    day_labels.append(weather_label_full(c_val, rn_v))
                     raw_p_val = h["precipitation_probability"][hi] if hi < len(h.get("precipitation_probability", [])) else None
                     p_val = resolve_hourly_pop(hk, raw_p_val, slot_pops, jma_daily_map) or 0
-                    if c_val > max_dc:
-                        max_dc = c_val
                     if p_val > max_dp:
                         max_dp = p_val
             if day_w_label is None:
-                day_w_label = weather_label_full(max_dc)
+                # 0.5mm以上のまとまった雨がある時間帯が2時間以上なければ、日中一番多い天気を採用
+                rain_hours = [lbl for lbl in day_labels if "雨" in lbl or "雪" in lbl or "雷" in lbl]
+                if len(rain_hours) >= 2:
+                    day_w_label = Counter(rain_hours).most_common(1)[0][0]
+                elif day_labels:
+                    day_w_label = Counter(day_labels).most_common(1)[0][0]
+                else:
+                    day_w_label = "--"
             if day_pop is None:
                 day_pop = max_dp
 
         t_max_v = jma_day.get("tempMax", daily["temperature_2m_max"][d_idx])
         t_min_v = jma_day.get("tempMin", daily["temperature_2m_min"][d_idx])
 
-        weather_report_snapshot["dailyForecast"].append({
+        row_obj = {
             "dateLabel": day_lbl,
             "weatherLabel": day_w_label,
             "tempMax": f"{t_max_v:.1f}",
@@ -687,7 +768,9 @@ try:
             "windText": f"{wind_dir_name(daily['wind_direction_10m_dominant'][d_idx])} {(daily['wind_speed_10m_max'][d_idx] or 0):.1f}m/s",
             "noonPress": noon_p,
             "pressDiff": p_diff
-        })
+        }
+        data["dailyForecast"].append(row_obj)
+        weather_report_snapshot["dailyForecast"].append(row_obj)
 except Exception as e:
     print("open-meteo jma error:", e)
 
