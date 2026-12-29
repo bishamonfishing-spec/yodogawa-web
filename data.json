@@ -1,12 +1,12 @@
 {
-  "updatedAt": "12/29 09:30",
+  "updatedAt": "12/29 11:57",
   "dateKey": "2026-12-29",
-  "hourKey": "09:00",
-  "weatherSlot": "00-10",
+  "hourKey": "11:00",
+  "weatherSlot": "11-16",
   "tide": "中潮",
-  "moon": "下弦(20.3)",
-  "pressure": "1023hPa",
-  "pressureTrend": "↑ +1.6",
+  "moon": "下弦(20.4)",
+  "pressure": "1022hPa",
+  "pressureTrend": "↓ -0.9",
   "weatherStatus": "高気圧（安定）",
   "irregularReason": "",
   "irregularAlerts": [
@@ -15,49 +15,49 @@
       "detail": "西の最大風速 10.7m/s が予測されています。"
     }
   ],
-  "weather": "🌤",
-  "temp": "7.8℃",
+  "weather": "☀",
+  "temp": "10.2℃",
   "pop": "20%",
   "rain": "0.0mm",
-  "wind": "南西↗2.6m/s",
+  "wind": "西→4.5m/s",
   "setagawaFlow": "120",
   "biwakoLevel": "+8",
-  "amagaseFlow": "122.74",
-  "amagaseStorage": "59.27%【11853 (20000 x 10³m³)】",
-  "amagaseInflow": "123.38",
-  "hirakataLevel": "-3.58",
-  "hirakataWaterTemp": "9.3°C",
-  "hirakataTurbidity": "7.8度",
-  "hirakataDO": "10.9mg/L",
-  "hirakataUpdatedAt": "12/29 09:00",
-  "weatherAnalysis": "気圧は1023hPa（大阪管区気象台実測）で推移しており、目先6時間は緩やかな下降傾向（-2.3hPa）です。 地上風は南西の風2.6m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は7.8℃（枚方アメダス実測）（露点温度3.5℃・適度な湿度）、全雲量は34%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+  "amagaseFlow": "122.69",
+  "amagaseStorage": "59.40%【11880 (20000 x 10³m³)】",
+  "amagaseInflow": "124.66",
+  "hirakataLevel": "-3.56",
+  "hirakataWaterTemp": "9.5°C",
+  "hirakataTurbidity": "8.4度",
+  "hirakataDO": "11.1mg/L",
+  "hirakataUpdatedAt": "12/29 11:00",
+  "weatherAnalysis": "気圧は1022hPa（大阪管区気象台実測）で推移しており、目先6時間は横ばい圏内（+0.4hPa）です。 地上風は西の風4.5m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は10.2℃（枚方アメダス実測）（露点温度1.9℃・空気が乾燥）、全雲量は18%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です（降水確率20%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
   "dailyForecast": [
     {
       "dateLabel": "12/29(火)",
       "weatherLabel": "⛅ 曇時々晴",
       "tempMax": "11.0",
-      "tempMin": "3.9",
+      "tempMin": "3.8",
       "popMax": "20%",
-      "windText": "西 3.1m/s",
-      "noonPress": 1021,
+      "windText": "西 3.0m/s",
+      "noonPress": 1022,
       "pressDiff": null
     },
     {
       "dateLabel": "12/30(水)",
       "weatherLabel": "🌤 晴時々曇",
-      "tempMax": "10.0",
+      "tempMax": "11.0",
       "tempMin": "5.0",
       "popMax": "10%",
-      "windText": "南西 1.2m/s",
+      "windText": "南西 1.4m/s",
       "noonPress": 1026,
-      "pressDiff": 5
+      "pressDiff": 4
     },
     {
       "dateLabel": "12/31(木)",
       "weatherLabel": "🌧 曇一時雨",
-      "tempMax": "11.0",
+      "tempMax": "10.0",
       "tempMin": "4.0",
-      "popMax": "60%",
+      "popMax": "80%",
       "windText": "北東 3.1m/s",
       "noonPress": 1017,
       "pressDiff": -9
@@ -65,9 +65,9 @@
     {
       "dateLabel": "1/1(金)",
       "weatherLabel": "☁ 曇り",
-      "tempMax": "13.0",
+      "tempMax": "12.0",
       "tempMin": "3.0",
-      "popMax": "60%",
+      "popMax": "50%",
       "windText": "西 10.7m/s",
       "noonPress": 1008,
       "pressDiff": -9
@@ -76,7 +76,7 @@
       "dateLabel": "1/2(土)",
       "weatherLabel": "⛅ 曇時々晴",
       "tempMax": "8.0",
-      "tempMin": "3.0",
+      "tempMin": "2.0",
       "popMax": "30%",
       "windText": "西 7.8m/s",
       "noonPress": 1020,
@@ -86,7 +86,7 @@
       "dateLabel": "1/3(日)",
       "weatherLabel": "⛅ 曇時々晴",
       "tempMax": "8.0",
-      "tempMin": "3.0",
+      "tempMin": "4.0",
       "popMax": "30%",
       "windText": "西 5.8m/s",
       "noonPress": 1019,
@@ -95,7 +95,7 @@
     {
       "dateLabel": "1/4(月)",
       "weatherLabel": "🌤 晴時々曇",
-      "tempMax": "9.0",
+      "tempMax": "10.0",
       "tempMin": "4.0",
       "popMax": "20%",
       "windText": "西 6.9m/s",
@@ -104,103 +104,85 @@
     }
   ],
   "jmaWeekly": [
-    "発表日時: 2026-12-28 17:00（気象庁 大阪管区気象台 週間天気予報）",
-    "・12/29(火)：降水確率 20% ／ 最低 --℃・最高 11.0℃",
-    "・12/30(水)：降水確率 10% ／ 最低 5℃・最高 10℃",
-    "・12/31(木)：降水確率 60% ／ 最低 4℃・最高 11℃ ［信頼度:B］",
-    "・1/1(金)：降水確率 60% ／ 最低 3℃・最高 13℃ ［信頼度:C］",
-    "・1/2(土)：降水確率 30% ／ 最低 3℃・最高 8℃ ［信頼度:A］",
-    "・1/3(日)：降水確率 30% ／ 最低 3℃・最高 8℃ ［信頼度:A］",
-    "・1/4(月)：降水確率 20% ／ 最低 4℃・最高 9℃ ［信頼度:A］"
+    "発表日時: 2026-12-29 11:00（気象庁 大阪管区気象台 週間天気予報）",
+    "・12/30(水)：降水確率 10% ／ 最低 5.0℃・最高 11.0℃",
+    "・12/31(木)：降水確率 80% ／ 最低 4℃・最高 10℃",
+    "・1/1(金)：降水確率 50% ／ 最低 3℃・最高 12℃ ［信頼度:C］",
+    "・1/2(土)：降水確率 30% ／ 最低 2℃・最高 8℃ ［信頼度:A］",
+    "・1/3(日)：降水確率 30% ／ 最低 4℃・最高 8℃ ［信頼度:A］",
+    "・1/4(月)：降水確率 20% ／ 最低 4℃・最高 10℃ ［信頼度:A］",
+    "・1/5(火)：降水確率 20% ／ 最低 4℃・最高 9℃ ［信頼度:A］"
   ],
   "hourlyForecast": [
     {
-      "timeKey": "2026-12-29T06:00",
-      "label": "12/29 火 06時",
-      "icon": "🌤",
-      "temp": "3.9℃",
+      "timeKey": "2026-12-29T08:00",
+      "label": "12/29 火 08時",
+      "icon": "☀",
+      "temp": "4.7℃",
       "pop": "20%",
       "rain": "0.0mm",
       "wind": "南↑1.3m/s"
     },
     {
-      "timeKey": "2026-12-29T07:00",
-      "label": "12/29 火 07時",
-      "icon": "🌤",
-      "temp": "4.0℃",
-      "pop": "20%",
-      "rain": "0.0mm",
-      "wind": "南↑1.4m/s"
-    },
-    {
-      "timeKey": "2026-12-29T08:00",
-      "label": "12/29 火 08時",
-      "icon": "🌤",
-      "temp": "5.0℃",
-      "pop": "20%",
-      "rain": "0.0mm",
-      "wind": "南西↗1.3m/s"
-    },
-    {
       "timeKey": "2026-12-29T09:00",
       "label": "12/29 火 09時",
-      "icon": "🌤",
-      "temp": "6.9℃",
+      "icon": "☀",
+      "temp": "7.0℃",
       "pop": "20%",
       "rain": "0.0mm",
-      "wind": "南西↗1.3m/s"
+      "wind": "西→1.8m/s"
     },
     {
       "timeKey": "2026-12-29T10:00",
       "label": "12/29 火 10時",
       "icon": "☀",
-      "temp": "8.8℃",
+      "temp": "8.3℃",
       "pop": "20%",
       "rain": "0.0mm",
-      "wind": "西→2.5m/s"
+      "wind": "西→2.4m/s"
     },
     {
       "timeKey": "2026-12-29T11:00",
       "label": "12/29 火 11時",
       "icon": "☀",
-      "temp": "9.3℃",
+      "temp": "9.0℃",
       "pop": "20%",
       "rain": "0.0mm",
-      "wind": "西→2.8m/s"
+      "wind": "西→2.6m/s"
     },
     {
       "timeKey": "2026-12-29T12:00",
       "label": "12/29 火 12時",
       "icon": "☀",
-      "temp": "9.6℃",
-      "pop": "10%",
+      "temp": "9.5℃",
+      "pop": "20%",
       "rain": "0.0mm",
-      "wind": "西→3.1m/s"
+      "wind": "西→3.0m/s"
     },
     {
       "timeKey": "2026-12-29T13:00",
       "label": "12/29 火 13時",
       "icon": "🌤",
-      "temp": "9.6℃",
-      "pop": "10%",
+      "temp": "9.5℃",
+      "pop": "20%",
       "rain": "0.0mm",
-      "wind": "西→2.9m/s"
+      "wind": "西→2.8m/s"
     },
     {
       "timeKey": "2026-12-29T14:00",
       "label": "12/29 火 14時",
       "icon": "🌤",
       "temp": "9.6℃",
-      "pop": "10%",
+      "pop": "20%",
       "rain": "0.0mm",
-      "wind": "西→2.6m/s"
+      "wind": "西→2.5m/s"
     },
     {
       "timeKey": "2026-12-29T15:00",
       "label": "12/29 火 15時",
       "icon": "🌤",
-      "temp": "9.6℃",
-      "pop": "10%",
+      "temp": "9.7℃",
+      "pop": "20%",
       "rain": "0.0mm",
       "wind": "西→2.4m/s"
     },
@@ -208,37 +190,37 @@
       "timeKey": "2026-12-29T16:00",
       "label": "12/29 火 16時",
       "icon": "🌤",
-      "temp": "9.2℃",
-      "pop": "10%",
+      "temp": "9.3℃",
+      "pop": "20%",
       "rain": "0.0mm",
-      "wind": "西→2.1m/s"
+      "wind": "西→2.2m/s"
     },
     {
       "timeKey": "2026-12-29T17:00",
       "label": "12/29 火 17時",
       "icon": "🌤",
       "temp": "8.6℃",
-      "pop": "10%",
+      "pop": "20%",
       "rain": "0.0mm",
-      "wind": "北西↘1.8m/s"
+      "wind": "西→1.8m/s"
     },
     {
       "timeKey": "2026-12-29T18:00",
       "label": "12/29 火 18時",
       "icon": "🌤",
-      "temp": "7.6℃",
+      "temp": "7.9℃",
       "pop": "10%",
       "rain": "0.0mm",
-      "wind": "北西↘2.0m/s"
+      "wind": "北西↘1.6m/s"
     },
     {
       "timeKey": "2026-12-29T19:00",
       "label": "12/29 火 19時",
       "icon": "🌤",
-      "temp": "6.8℃",
+      "temp": "6.9℃",
       "pop": "10%",
       "rain": "0.0mm",
-      "wind": "西→1.5m/s"
+      "wind": "北西↘1.5m/s"
     },
     {
       "timeKey": "2026-12-29T20:00",
@@ -247,7 +229,25 @@
       "temp": "6.4℃",
       "pop": "10%",
       "rain": "0.0mm",
-      "wind": "西→1.4m/s"
+      "wind": "西→1.3m/s"
+    },
+    {
+      "timeKey": "2026-12-29T21:00",
+      "label": "12/29 火 21時",
+      "icon": "🌤",
+      "temp": "6.0℃",
+      "pop": "10%",
+      "rain": "0.0mm",
+      "wind": "西→1.3m/s"
+    },
+    {
+      "timeKey": "2026-12-29T22:00",
+      "label": "12/29 火 22時",
+      "icon": "☀",
+      "temp": "5.4℃",
+      "pop": "10%",
+      "rain": "0.0mm",
+      "wind": "西→1.2m/s"
     }
   ]
 }
