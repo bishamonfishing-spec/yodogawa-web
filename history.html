@@ -745,10 +745,16 @@
         header.addEventListener("click", () => {
           const body = header.nextElementSibling;
           const arrow = header.querySelector(".acc-arrow");
-          if (body.style.display === "block") {
-            body.style.display = "none";
-            if (arrow) arrow.textContent = "▶";
-          } else {
+          const isOpen = body.style.display === "block";
+
+          container.querySelectorAll(".day-header").forEach(otherHeader => {
+            const otherBody = otherHeader.nextElementSibling;
+            const otherArrow = otherHeader.querySelector(".acc-arrow");
+            otherBody.style.display = "none";
+            if (otherArrow) otherArrow.textContent = "▶";
+          });
+
+          if (!isOpen) {
             body.style.display = "block";
             if (arrow) arrow.textContent = "▼";
           }
