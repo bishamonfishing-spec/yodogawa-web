@@ -1,12 +1,12 @@
 {
-  "updatedAt": "12/30 02:17",
+  "updatedAt": "12/30 03:09",
   "dateKey": "2026-12-30",
-  "hourKey": "02:00",
+  "hourKey": "03:00",
   "weatherSlot": "00-10",
   "tide": "小潮",
   "moon": "下弦(21.1)",
   "pressure": "1026hPa",
-  "pressureTrend": "↑ +0.8",
+  "pressureTrend": "↑ +0.5",
   "weatherStatus": "高気圧（安定）",
   "irregularReason": "",
   "irregularAlerts": [
@@ -16,21 +16,21 @@
     }
   ],
   "weather": "☀",
-  "temp": "5.6℃",
+  "temp": "4.2℃",
   "pop": "10%",
   "rain": "0.0mm",
-  "wind": "北東↙1.5m/s",
+  "wind": "北東↙1.1m/s",
   "setagawaFlow": "120",
   "biwakoLevel": "+7",
-  "amagaseFlow": "122.74",
+  "amagaseFlow": "122.94",
   "amagaseStorage": "59.88%【11975 (20000 x 10³m³)】",
-  "amagaseInflow": "126.80",
-  "hirakataLevel": "-3.65",
-  "hirakataWaterTemp": "9.2°C",
-  "hirakataTurbidity": "7.2度",
+  "amagaseInflow": "124.77",
+  "hirakataLevel": "-3.64",
+  "hirakataWaterTemp": "9.1°C",
+  "hirakataTurbidity": "7.6度",
   "hirakataDO": "10.8mg/L",
-  "hirakataUpdatedAt": "12/30 02:00",
-  "weatherAnalysis": "海面更正気圧は1026hPa（大阪管区気象台実測）と優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。 地上風は北東 1.5m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は5.6℃（枚方アメダス実測）（露点温度-0.3℃・適度な湿度）、全雲量は13%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です（降水確率10%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+  "hirakataUpdatedAt": "12/30 03:00",
+  "weatherAnalysis": "海面更正気圧は1026hPa（大阪管区気象台実測）と優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。 地上風は北東 1.1m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は4.2℃（枚方アメダス実測）（露点温度-0.1℃・適度な湿度）、全雲量は15%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です（降水確率10%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
   "dailyForecast": [
     {
       "dateLabel": "12/30(水)",
@@ -239,6 +239,15 @@
       "pop": "0%",
       "rain": "0.0mm",
       "wind": "西→0.9m/s"
+    },
+    {
+      "timeKey": "2026-12-30T14:00",
+      "label": "12/30 水 14時",
+      "icon": "🌤",
+      "temp": "9.6℃",
+      "pop": "0%",
+      "rain": "0.0mm",
+      "wind": "西→0.8m/s"
     }
   ]
 }
