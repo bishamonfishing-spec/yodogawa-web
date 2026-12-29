@@ -6241,8 +6241,8 @@
       "11-16": {
         "slotKey": "11-16",
         "slotLabel": "AM11:00〜PM16:59（当日11:00発表基準）",
-        "capturedAt": "2026-12-29 11:57",
-        "analysisText": "気圧は1022hPa（大阪管区気象台実測）で推移しており、目先6時間は横ばい圏内（+0.4hPa）です。 地上風は西の風4.5m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は10.2℃（枚方アメダス実測）（露点温度1.9℃・空気が乾燥）、全雲量は18%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です（降水確率20%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-29 13:58",
+        "analysisText": "気圧は1021hPa（大阪管区気象台実測）で、直近3時間で-2.1hPa下降しており、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は南西の風4.0m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は10.7℃（枚方アメダス実測）（露点温度0.4℃・空気が乾燥）、全雲量は34%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/29(火)",
@@ -6270,7 +6270,7 @@
             "tempMax": "10.0",
             "tempMin": "4.0",
             "popMax": "80%",
-            "windText": "北東 3.1m/s",
+            "windText": "北東 4.5m/s",
             "noonPress": 1017,
             "pressDiff": -9
           },
@@ -6280,7 +6280,7 @@
             "tempMax": "12.0",
             "tempMin": "3.0",
             "popMax": "50%",
-            "windText": "西 10.7m/s",
+            "windText": "西 10.6m/s",
             "noonPress": 1008,
             "pressDiff": -9
           },
@@ -6290,7 +6290,7 @@
             "tempMax": "8.0",
             "tempMin": "2.0",
             "popMax": "30%",
-            "windText": "西 7.8m/s",
+            "windText": "西 6.8m/s",
             "noonPress": 1020,
             "pressDiff": 12
           },
@@ -6300,9 +6300,9 @@
             "tempMax": "8.0",
             "tempMin": "4.0",
             "popMax": "30%",
-            "windText": "西 5.8m/s",
-            "noonPress": 1019,
-            "pressDiff": -1
+            "windText": "西 5.7m/s",
+            "noonPress": 1020,
+            "pressDiff": 0
           },
           {
             "dateLabel": "1/4(月)",
@@ -6312,7 +6312,7 @@
             "popMax": "20%",
             "windText": "西 6.9m/s",
             "noonPress": 1017,
-            "pressDiff": -2
+            "pressDiff": -3
           }
         ],
         "jmaWeekly": [
@@ -6566,6 +6566,30 @@
       "hirakataTurbidity": "8.4度",
       "hirakataDO": "11.1mg/L",
       "hirakataUpdatedAt": "12/29 11:00"
+    },
+    "13:00": {
+      "updatedAt": "12/29 13:58",
+      "weatherSlot": "11-16",
+      "tide": "中潮",
+      "moon": "下弦(20.5)",
+      "pressure": "1021hPa",
+      "weatherStatus": "高気圧（安定）",
+      "irregularReason": "",
+      "weather": "🌤",
+      "temp": "10.7℃",
+      "pop": "20%",
+      "rain": "0.0mm",
+      "wind": "南西↗4.0m/s",
+      "setagawaFlow": "120",
+      "biwakoLevel": "+8",
+      "amagaseFlow": "122.87",
+      "amagaseStorage": "59.47%【11893 (20000 x 10³m³)】",
+      "amagaseInflow": "126.68",
+      "hirakataLevel": "-3.57",
+      "hirakataWaterTemp": "9.9°C",
+      "hirakataTurbidity": "7.8度",
+      "hirakataDO": "11.3mg/L",
+      "hirakataUpdatedAt": "12/29 13:00"
     }
   }
 }
