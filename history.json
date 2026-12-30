@@ -7101,8 +7101,8 @@
       "17-23": {
         "slotKey": "17-23",
         "slotLabel": "PM17:00〜23:59（当日17:00発表基準）",
-        "capturedAt": "2026-12-30 21:08",
-        "analysisText": "気圧は1024hPa（大阪管区気象台実測）で推移しており、目先6時間は緩やかな下降傾向（-2.5hPa）です。 地上風は北西 0.3m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は6.4℃（枚方アメダス実測）（露点温度0.4℃・適度な湿度）、全雲量は90%で厚い雲に覆われ日較差が抑えられています（降水確率0%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-30 22:10",
+        "analysisText": "気圧は1023hPa（大阪管区気象台実測）で推移しており、目先6時間は緩やかな下降傾向（-2.7hPa）です。 地上風は北東 1.4m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は6.2℃（枚方アメダス実測）（露点温度-0.2℃・適度な湿度）、全雲量は55%で雲が点在する空模様です（降水確率0%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/30(水)",
@@ -7120,9 +7120,9 @@
             "tempMax": "9.0",
             "tempMin": "5.0",
             "popMax": "80%",
-            "windText": "北東 2.3m/s",
-            "noonPress": 1014,
-            "pressDiff": -12
+            "windText": "北東 2.1m/s",
+            "noonPress": 1013,
+            "pressDiff": -13
           },
           {
             "dateLabel": "1/1(金)",
@@ -7132,7 +7132,7 @@
             "popMax": "40%",
             "windText": "西 4.7m/s",
             "noonPress": 1008,
-            "pressDiff": -6
+            "pressDiff": -5
           },
           {
             "dateLabel": "1/2(土)",
@@ -7690,6 +7690,30 @@
       "hirakataTurbidity": "7.1度",
       "hirakataDO": "11.1mg/L",
       "hirakataUpdatedAt": "12/30 21:00"
+    },
+    "22:00": {
+      "updatedAt": "12/30 22:10",
+      "weatherSlot": "17-23",
+      "tide": "小潮",
+      "moon": "下弦(21.9)",
+      "pressure": "1023hPa",
+      "weatherStatus": "高気圧（安定）",
+      "irregularReason": "",
+      "weather": "🌤",
+      "temp": "6.2℃",
+      "pop": "0%",
+      "rain": "0.0mm",
+      "wind": "北東↙1.4m/s",
+      "setagawaFlow": "120",
+      "biwakoLevel": "+7",
+      "amagaseFlow": "122.79",
+      "amagaseStorage": "60.37%【12074 (20000 x 10³m³)】",
+      "amagaseInflow": "123.66",
+      "hirakataLevel": "-3.68",
+      "hirakataWaterTemp": "9.6°C",
+      "hirakataTurbidity": "7.2度",
+      "hirakataDO": "11.1mg/L",
+      "hirakataUpdatedAt": "12/30 22:00"
     }
   }
 }
