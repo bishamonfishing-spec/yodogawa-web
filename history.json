@@ -7101,16 +7101,16 @@
       "17-23": {
         "slotKey": "17-23",
         "slotLabel": "PM17:00〜23:59（当日17:00発表基準）",
-        "capturedAt": "2026-12-30 19:29",
-        "analysisText": "海面更正気圧は1024hPa（大阪管区気象台実測）と優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。 地上風は北東 1.0m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は7.2℃（枚方アメダス実測）（露点温度1.5℃・適度な湿度）、全雲量は19%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です（降水確率0%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-30 20:15",
+        "analysisText": "気圧は1024hPa（大阪管区気象台実測）で推移しており、目先6時間は緩やかな下降傾向（-2.3hPa）です。 地上風は北 1.7m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は7.2℃（枚方アメダス実測）（露点温度0.8℃・適度な湿度）、全雲量は23%で雲が点在する空模様です（降水確率0%）。 向こう7日間の気圧振幅は18hPa（ピーク: 12/30の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/30(水)",
             "weatherLabel": "🌤 晴時々曇",
-            "tempMax": "9.1",
+            "tempMax": "9.0",
             "tempMin": "2.4",
             "popMax": "0%",
-            "windText": "南西 1.3m/s",
+            "windText": "南西 1.2m/s",
             "noonPress": 1026,
             "pressDiff": null
           },
@@ -7642,6 +7642,30 @@
       "hirakataTurbidity": "7.1度",
       "hirakataDO": "11.2mg/L",
       "hirakataUpdatedAt": "12/30 19:00"
+    },
+    "20:00": {
+      "updatedAt": "12/30 20:15",
+      "weatherSlot": "17-23",
+      "tide": "小潮",
+      "moon": "下弦(21.8)",
+      "pressure": "1024hPa",
+      "weatherStatus": "高気圧（安定）",
+      "irregularReason": "",
+      "weather": "🌤",
+      "temp": "7.2℃",
+      "pop": "0%",
+      "rain": "0.0mm",
+      "wind": "北↓1.7m/s",
+      "setagawaFlow": "120",
+      "biwakoLevel": "+8",
+      "amagaseFlow": "122.79",
+      "amagaseStorage": "60.37%【12074 (20000 x 10³m³)】",
+      "amagaseInflow": "123.64",
+      "hirakataLevel": "-3.66",
+      "hirakataWaterTemp": "9.8°C",
+      "hirakataTurbidity": "7.2度",
+      "hirakataDO": "11.2mg/L",
+      "hirakataUpdatedAt": "12/30 20:00"
     }
   }
 }
