@@ -1,12 +1,12 @@
 {
-  "updatedAt": "12/30 14:27",
+  "updatedAt": "12/30 15:20",
   "dateKey": "2026-12-30",
-  "hourKey": "14:00",
+  "hourKey": "15:00",
   "weatherSlot": "11-16",
   "tide": "小潮",
   "moon": "下弦(21.6)",
-  "pressure": "1025hPa",
-  "pressureTrend": "↓ -1.7",
+  "pressure": "1024hPa",
+  "pressureTrend": "↓ -0.7",
   "weatherStatus": "高気圧（安定）",
   "irregularReason": "",
   "irregularAlerts": [
@@ -15,22 +15,22 @@
       "detail": "日中気圧が前日比 -11hPa（1015hPa）まで急降下する予測です。荒天や強風に警戒してください。"
     }
   ],
-  "weather": "🌤",
+  "weather": "☀",
   "temp": "9.5℃",
   "pop": "0%",
   "rain": "0.0mm",
-  "wind": "北↓1.4m/s",
+  "wind": "東←1.8m/s",
   "setagawaFlow": "120",
-  "biwakoLevel": "+8",
-  "amagaseFlow": "123.04",
+  "biwakoLevel": "+7",
+  "amagaseFlow": "122.86",
   "amagaseStorage": "60.16%【12032 (20000 x 10³m³)】",
-  "amagaseInflow": "126.91",
+  "amagaseInflow": "123.57",
   "hirakataLevel": "-3.57",
-  "hirakataWaterTemp": "9.8°C",
-  "hirakataTurbidity": "7.4度",
+  "hirakataWaterTemp": "9.9°C",
+  "hirakataTurbidity": "7.6度",
   "hirakataDO": "11.5mg/L",
-  "hirakataUpdatedAt": "12/30 14:00",
-  "weatherAnalysis": "気圧は1025hPa（大阪管区気象台実測）で推移しており、目先6時間は横ばい圏内（+0.3hPa）です。 地上風は北 1.4m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は9.5℃（枚方アメダス実測）（露点温度1.5℃・空気が乾燥）、全雲量は29%で雲が点在する空模様です（降水確率0%）。 向こう7日間の気圧振幅は19hPa（ピーク: 1/5の1027hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+  "hirakataUpdatedAt": "12/30 15:00",
+  "weatherAnalysis": "海面更正気圧は1024hPa（大阪管区気象台実測）と優勢な高気圧圏内に位置し、気圧傾度が緩やかで安定した気圧配置です。 地上風は東 1.8m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は9.5℃（枚方アメダス実測）（露点温度1.2℃・空気が乾燥）、全雲量は14%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です（降水確率0%）。 向こう7日間の気圧振幅は19hPa（ピーク: 1/5の1027hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
   "dailyForecast": [
     {
       "dateLabel": "12/30(水)",
@@ -114,15 +114,6 @@
     "・1/6(水)：降水確率 20% ／ 最低 3℃・最高 9℃ ［信頼度:A］"
   ],
   "hourlyForecast": [
-    {
-      "timeKey": "2026-12-30T11:00",
-      "label": "12/30 水 11時",
-      "icon": "🌤",
-      "temp": "7.0℃",
-      "pop": "0%",
-      "rain": "0.0mm",
-      "wind": "南西↗0.7m/s"
-    },
     {
       "timeKey": "2026-12-30T12:00",
       "label": "12/30 水 12時",
@@ -245,6 +236,15 @@
       "label": "12/31 木 01時",
       "icon": "🌤",
       "temp": "4.7℃",
+      "pop": "10%",
+      "rain": "0.0mm",
+      "wind": "東←0.9m/s"
+    },
+    {
+      "timeKey": "2026-12-31T02:00",
+      "label": "12/31 木 02時",
+      "icon": "🌤",
+      "temp": "4.6℃",
       "pop": "10%",
       "rain": "0.0mm",
       "wind": "東←0.9m/s"
