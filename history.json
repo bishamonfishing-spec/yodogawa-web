@@ -6151,8 +6151,8 @@
       "00-10": {
         "slotKey": "00-10",
         "slotLabel": "AM00:00〜10:59（前日17:00発表基準）",
-        "capturedAt": "2026-12-31 06:40",
-        "analysisText": "気圧は1018hPa（大阪管区気象台実測）で、今後6時間で-5.5hPaの低下が見込まれ、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北東 1.2m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は5.6℃（枚方アメダス実測）（露点温度2.5℃・適度な湿度）、全雲量は81%で厚い雲に覆われ日較差が抑えられています（降水確率50%）。 向こう7日間の気圧振幅は17hPa（ピーク: 1/5の1025hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-31 07:24",
+        "analysisText": "気圧は1018hPa（大阪管区気象台実測）で、今後6時間で-6.7hPaの低下が見込まれ、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北 2.0m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は5.9℃（枚方アメダス実測）（露点温度2.3℃・適度な湿度）、全雲量は74%で雲が点在する空模様です（降水確率50%）。 向こう7日間の気圧振幅は18hPa（ピーク: 1/5の1026hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/31(木)",
@@ -6191,8 +6191,8 @@
             "tempMin": "3.0",
             "popMax": "30%",
             "windText": "西 6.2m/s",
-            "noonPress": 1022,
-            "pressDiff": 5
+            "noonPress": 1023,
+            "pressDiff": 6
           },
           {
             "dateLabel": "1/4(月)",
@@ -6202,7 +6202,7 @@
             "popMax": "20%",
             "windText": "西 4.4m/s",
             "noonPress": 1024,
-            "pressDiff": 2
+            "pressDiff": 1
           },
           {
             "dateLabel": "1/5(火)",
@@ -6211,8 +6211,8 @@
             "tempMin": "4.0",
             "popMax": "20%",
             "windText": "西 5.2m/s",
-            "noonPress": 1025,
-            "pressDiff": 1
+            "noonPress": 1026,
+            "pressDiff": 2
           },
           {
             "dateLabel": "1/6(水)",
@@ -6221,7 +6221,7 @@
             "tempMin": "3.0",
             "popMax": "20%",
             "windText": "西 4.1m/s",
-            "noonPress": 1024,
+            "noonPress": 1025,
             "pressDiff": -1
           }
         ],
@@ -6380,6 +6380,30 @@
       "hirakataTurbidity": "6.8度",
       "hirakataDO": "10.9mg/L",
       "hirakataUpdatedAt": "12/31 06:00"
+    },
+    "07:00": {
+      "updatedAt": "12/31 07:24",
+      "weatherSlot": "00-10",
+      "tide": "小潮",
+      "moon": "下弦(22.3)",
+      "pressure": "1018hPa",
+      "weatherStatus": "▲ 冬型の気圧配置",
+      "irregularReason": "",
+      "weather": "🌤",
+      "temp": "5.9℃",
+      "pop": "50%",
+      "rain": "0.0mm",
+      "wind": "北↓2.0m/s",
+      "setagawaFlow": "120",
+      "biwakoLevel": "+7",
+      "amagaseFlow": "122.59",
+      "amagaseStorage": "60.37%【12074 (20000 x 10³m³)】",
+      "amagaseInflow": "123.63",
+      "hirakataLevel": "-3.58",
+      "hirakataWaterTemp": "9.0°C",
+      "hirakataTurbidity": "7.0度",
+      "hirakataDO": "10.9mg/L",
+      "hirakataUpdatedAt": "12/31 07:00"
     }
   },
   "2026-12-29": {
