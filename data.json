@@ -1,31 +1,31 @@
 {
-  "updatedAt": "12/31 00:02",
+  "updatedAt": "12/31 00:59",
   "dateKey": "2026-12-31",
   "hourKey": "00:00",
   "weatherSlot": "00-10",
   "tide": "小潮",
   "moon": "下弦(22.0)",
   "pressure": "1023hPa",
-  "pressureTrend": "↓ -1.4",
+  "pressureTrend": "↓ -0.8",
   "weatherStatus": "高気圧（安定）",
   "irregularReason": "",
   "irregularAlerts": [],
   "weather": "☁",
-  "temp": "6.1℃",
+  "temp": "5.7℃",
   "pop": "10%",
   "rain": "0.0mm",
-  "wind": "北東↙2.3m/s",
+  "wind": "北東↙1.5m/s",
   "setagawaFlow": "120",
   "biwakoLevel": "+7",
-  "amagaseFlow": "122.98",
+  "amagaseFlow": "122.79",
   "amagaseStorage": "60.37%【12074 (20000 x 10³m³)】",
-  "amagaseInflow": "123.62",
-  "hirakataLevel": "-3.65",
+  "amagaseInflow": "123.65",
+  "hirakataLevel": "-3.63",
   "hirakataWaterTemp": "9.4°C",
   "hirakataTurbidity": "7.2度",
   "hirakataDO": "11.1mg/L",
   "hirakataUpdatedAt": "12/31 00:00",
-  "weatherAnalysis": "気圧は1023hPa（大阪管区気象台実測）で、今後6時間で-4.1hPaの低下が見込まれ、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北東 2.3m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は6.1℃（枚方アメダス実測）（露点温度-0.2℃・適度な湿度）、全雲量は83%で厚い雲に覆われ日較差が抑えられています（降水確率10%）。 向こう7日間の気圧振幅は17hPa（ピーク: 1/5の1025hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+  "weatherAnalysis": "気圧は1023hPa（大阪管区気象台実測）で、今後6時間で-3.9hPaの低下が見込まれ、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北東 1.5m/s（枚方アメダス実測）と弱く、局地的な風系が主体で対流は穏やかです。 現在の気温は5.7℃（枚方アメダス実測）（露点温度-0.2℃・適度な湿度）、全雲量は83%で厚い雲に覆われ日較差が抑えられています（降水確率10%）。 向こう7日間の気圧振幅は17hPa（ピーク: 1/5の1025hPa ／ ボトム: 1/1の1008hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
   "dailyForecast": [
     {
       "dateLabel": "12/31(木)",
@@ -53,7 +53,7 @@
       "tempMax": "8.0",
       "tempMin": "2.0",
       "popMax": "30%",
-      "windText": "西 6.8m/s",
+      "windText": "西 7.8m/s",
       "noonPress": 1017,
       "pressDiff": 9
     },
@@ -63,7 +63,7 @@
       "tempMax": "7.0",
       "tempMin": "3.0",
       "popMax": "30%",
-      "windText": "西 6.0m/s",
+      "windText": "西 5.9m/s",
       "noonPress": 1022,
       "pressDiff": 5
     },
@@ -73,9 +73,9 @@
       "tempMax": "9.0",
       "tempMin": "3.0",
       "popMax": "20%",
-      "windText": "西 4.9m/s",
-      "noonPress": 1023,
-      "pressDiff": 1
+      "windText": "西 4.8m/s",
+      "noonPress": 1024,
+      "pressDiff": 2
     },
     {
       "dateLabel": "1/5(火)",
@@ -85,7 +85,7 @@
       "popMax": "20%",
       "windText": "西 5.4m/s",
       "noonPress": 1025,
-      "pressDiff": 2
+      "pressDiff": 1
     },
     {
       "dateLabel": "1/6(水)",
