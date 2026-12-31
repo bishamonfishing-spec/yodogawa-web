@@ -6239,8 +6239,8 @@
       "11-16": {
         "slotKey": "11-16",
         "slotLabel": "AM11:00〜PM16:59（当日11:00発表基準）",
-        "capturedAt": "2026-12-31 14:48",
-        "analysisText": "気圧は1009hPa（大阪管区気象台実測）で、直近3時間で-4.4hPa下降しており、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北東の風3.4m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は9.1℃（枚方アメダス実測）（露点温度6.5℃・適度な湿度）、全雲量は62%で雲が点在する空模様です（降水確率80%）。 向こう7日間の気圧振幅は17hPa（ピーク: 1/5の1026hPa ／ ボトム: 1/1の1009hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "capturedAt": "2026-12-31 15:57",
+        "analysisText": "気圧は1008hPa（大阪管区気象台実測）で、直近3時間で-3.1hPa下降しており、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北東の風3.2m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は8.1℃（枚方アメダス実測）（露点温度6.4℃・湿潤な空気）、全雲量は84%で厚い雲に覆われ日較差が抑えられています（降水確率80%）。 向こう7日間の気圧振幅は19hPa（ピーク: 1/5の1026hPa ／ ボトム: 1/1の1007hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
         "dailyForecast": [
           {
             "dateLabel": "12/31(木)",
@@ -6248,7 +6248,7 @@
             "tempMax": "9.0",
             "tempMin": "4.4",
             "popMax": "80%",
-            "windText": "北東 2.6m/s",
+            "windText": "北東 2.1m/s",
             "noonPress": 1013,
             "pressDiff": null
           },
@@ -6259,8 +6259,8 @@
             "tempMin": "7.0",
             "popMax": "30%",
             "windText": "西 4.5m/s",
-            "noonPress": 1009,
-            "pressDiff": -4
+            "noonPress": 1007,
+            "pressDiff": -6
           },
           {
             "dateLabel": "1/2(土)",
@@ -6270,7 +6270,7 @@
             "popMax": "30%",
             "windText": "西 4.0m/s",
             "noonPress": 1017,
-            "pressDiff": 8
+            "pressDiff": 10
           },
           {
             "dateLabel": "1/3(日)",
@@ -6660,6 +6660,30 @@
       "hirakataTurbidity": "7.1度",
       "hirakataDO": "11.4mg/L",
       "hirakataUpdatedAt": "12/31 14:00"
+    },
+    "15:00": {
+      "updatedAt": "12/31 15:57",
+      "weatherSlot": "11-16",
+      "tide": "小潮",
+      "moon": "下弦(22.6)",
+      "pressure": "1008hPa",
+      "weatherStatus": "▲ 冬型の気圧配置",
+      "irregularReason": "",
+      "weather": "🌧",
+      "temp": "8.1℃",
+      "pop": "80%",
+      "rain": "0.0mm",
+      "wind": "北東↙3.2m/s",
+      "setagawaFlow": "120",
+      "biwakoLevel": "+7",
+      "amagaseFlow": "122.91",
+      "amagaseStorage": "60.58%【12116 (20000 x 10³m³)】",
+      "amagaseInflow": "127.49",
+      "hirakataLevel": "-3.69",
+      "hirakataWaterTemp": "9.5°C",
+      "hirakataTurbidity": "7.8度",
+      "hirakataDO": "11.4mg/L",
+      "hirakataUpdatedAt": "12/31 15:00"
     }
   },
   "2026-12-29": {
