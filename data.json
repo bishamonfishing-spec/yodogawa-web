@@ -1,12 +1,12 @@
 {
-  "updatedAt": "12/31 13:50",
+  "updatedAt": "12/31 14:48",
   "dateKey": "2026-12-31",
-  "hourKey": "13:00",
+  "hourKey": "14:00",
   "weatherSlot": "11-16",
   "tide": "小潮",
-  "moon": "下弦(22.5)",
-  "pressure": "1010hPa",
-  "pressureTrend": "↓ -5.4",
+  "moon": "下弦(22.6)",
+  "pressure": "1009hPa",
+  "pressureTrend": "↓ -4.4",
   "weatherStatus": "▲ 冬型の気圧配置",
   "irregularReason": "",
   "irregularAlerts": [],
@@ -14,18 +14,18 @@
   "temp": "9.1℃",
   "pop": "80%",
   "rain": "0.0mm",
-  "wind": "北東↙4.3m/s",
+  "wind": "北東↙3.4m/s",
   "setagawaFlow": "120",
   "biwakoLevel": "+7",
   "amagaseFlow": "122.93",
   "amagaseStorage": "60.51%【12102 (20000 x 10³m³)】",
-  "amagaseInflow": "126.77",
-  "hirakataLevel": "-3.67",
+  "amagaseInflow": "123.38",
+  "hirakataLevel": "-3.68",
   "hirakataWaterTemp": "9.4°C",
-  "hirakataTurbidity": "7.0度",
-  "hirakataDO": "11.3mg/L",
-  "hirakataUpdatedAt": "12/31 13:00",
-  "weatherAnalysis": "気圧は1010hPa（大阪管区気象台実測）で、直近3時間で-5.4hPa下降しており、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北東の風4.3m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は9.1℃（枚方アメダス実測）（露点温度5.7℃・適度な湿度）、全雲量は61%で雲が点在する空模様です（降水確率80%）。 向こう7日間の気圧振幅は17hPa（ピーク: 1/5の1026hPa ／ ボトム: 1/1の1009hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+  "hirakataTurbidity": "7.1度",
+  "hirakataDO": "11.4mg/L",
+  "hirakataUpdatedAt": "12/31 14:00",
+  "weatherAnalysis": "気圧は1009hPa（大阪管区気象台実測）で、直近3時間で-4.4hPa下降しており、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北東の風3.4m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は9.1℃（枚方アメダス実測）（露点温度6.5℃・適度な湿度）、全雲量は62%で雲が点在する空模様です（降水確率80%）。 向こう7日間の気圧振幅は17hPa（ピーク: 1/5の1026hPa ／ ボトム: 1/1の1009hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
   "dailyForecast": [
     {
       "dateLabel": "12/31(木)",
@@ -33,7 +33,7 @@
       "tempMax": "9.0",
       "tempMin": "4.4",
       "popMax": "80%",
-      "windText": "北東 3.0m/s",
+      "windText": "北東 2.6m/s",
       "noonPress": 1013,
       "pressDiff": null
     },
@@ -53,7 +53,7 @@
       "tempMax": "8.0",
       "tempMin": "2.0",
       "popMax": "30%",
-      "windText": "西 3.9m/s",
+      "windText": "西 4.0m/s",
       "noonPress": 1017,
       "pressDiff": 8
     },
@@ -63,7 +63,7 @@
       "tempMax": "8.0",
       "tempMin": "3.0",
       "popMax": "30%",
-      "windText": "西 6.5m/s",
+      "windText": "西 5.6m/s",
       "noonPress": 1022,
       "pressDiff": 5
     },
@@ -110,22 +110,13 @@
   ],
   "hourlyForecast": [
     {
-      "timeKey": "2026-12-31T10:00",
-      "label": "12/31 木 10時",
-      "icon": "🌤",
-      "temp": "6.0℃",
-      "pop": "80%",
-      "rain": "0.0mm",
-      "wind": "北東↙1.8m/s"
-    },
-    {
       "timeKey": "2026-12-31T11:00",
       "label": "12/31 木 11時",
       "icon": "☁",
-      "temp": "6.5℃",
+      "temp": "6.9℃",
       "pop": "80%",
       "rain": "0.0mm",
-      "wind": "北東↙1.7m/s"
+      "wind": "北東↙1.5m/s"
     },
     {
       "timeKey": "2026-12-31T12:00",
@@ -133,26 +124,26 @@
       "icon": "☁",
       "temp": "6.7℃",
       "pop": "80%",
-      "rain": "0.1mm",
-      "wind": "北東↙1.8m/s"
+      "rain": "0.2mm",
+      "wind": "北東↙1.6m/s"
     },
     {
       "timeKey": "2026-12-31T13:00",
       "label": "12/31 木 13時",
       "icon": "☁",
-      "temp": "7.5℃",
+      "temp": "7.1℃",
       "pop": "80%",
-      "rain": "0.1mm",
-      "wind": "北東↙2.1m/s"
+      "rain": "0.2mm",
+      "wind": "北東↙1.7m/s"
     },
     {
       "timeKey": "2026-12-31T14:00",
       "label": "12/31 木 14時",
-      "icon": "☁",
-      "temp": "8.0℃",
+      "icon": "🌧",
+      "temp": "7.5℃",
       "pop": "80%",
-      "rain": "0.0mm",
-      "wind": "北東↙2.4m/s"
+      "rain": "0.5mm",
+      "wind": "北東↙2.1m/s"
     },
     {
       "timeKey": "2026-12-31T15:00",
@@ -160,89 +151,98 @@
       "icon": "🌧",
       "temp": "7.8℃",
       "pop": "80%",
-      "rain": "0.3mm",
-      "wind": "北東↙2.7m/s"
+      "rain": "0.7mm",
+      "wind": "北東↙2.3m/s"
     },
     {
       "timeKey": "2026-12-31T16:00",
       "label": "12/31 木 16時",
       "icon": "🌧",
-      "temp": "7.0℃",
+      "temp": "7.6℃",
       "pop": "80%",
-      "rain": "3.0mm",
-      "wind": "北東↙3.0m/s"
+      "rain": "3.1mm",
+      "wind": "北東↙2.6m/s"
     },
     {
       "timeKey": "2026-12-31T17:00",
       "label": "12/31 木 17時",
       "icon": "🌧",
-      "temp": "6.7℃",
+      "temp": "7.3℃",
       "pop": "80%",
-      "rain": "2.5mm",
-      "wind": "北東↙2.3m/s"
+      "rain": "2.3mm",
+      "wind": "北東↙2.4m/s"
     },
     {
       "timeKey": "2026-12-31T18:00",
       "label": "12/31 木 18時",
       "icon": "🌧",
-      "temp": "6.4℃",
+      "temp": "6.9℃",
       "pop": "80%",
-      "rain": "4.9mm",
+      "rain": "3.6mm",
       "wind": "北東↙2.1m/s"
     },
     {
       "timeKey": "2026-12-31T19:00",
       "label": "12/31 木 19時",
       "icon": "🌧",
-      "temp": "6.1℃",
+      "temp": "6.8℃",
       "pop": "80%",
-      "rain": "4.3mm",
+      "rain": "1.6mm",
       "wind": "北東↙1.9m/s"
     },
     {
       "timeKey": "2026-12-31T20:00",
       "label": "12/31 木 20時",
       "icon": "🌧",
-      "temp": "6.2℃",
+      "temp": "6.9℃",
       "pop": "80%",
-      "rain": "2.1mm",
-      "wind": "北東↙1.3m/s"
+      "rain": "2.2mm",
+      "wind": "北↓1.4m/s"
     },
     {
       "timeKey": "2026-12-31T21:00",
       "label": "12/31 木 21時",
       "icon": "🌧",
-      "temp": "6.3℃",
+      "temp": "7.0℃",
       "pop": "80%",
-      "rain": "2.4mm",
-      "wind": "東←0.8m/s"
+      "rain": "2.2mm",
+      "wind": "北東↙0.9m/s"
     },
     {
       "timeKey": "2026-12-31T22:00",
       "label": "12/31 木 22時",
       "icon": "🌧",
-      "temp": "6.4℃",
+      "temp": "6.9℃",
       "pop": "80%",
-      "rain": "2.1mm",
-      "wind": "北東↙0.4m/s"
+      "rain": "1.8mm",
+      "wind": "南東↖1.0m/s"
     },
     {
       "timeKey": "2026-12-31T23:00",
       "label": "12/31 木 23時",
       "icon": "🌧",
-      "temp": "6.2℃",
+      "temp": "6.7℃",
       "pop": "80%",
-      "rain": "1.2mm",
-      "wind": "南↑0.6m/s"
+      "rain": "1.0mm",
+      "wind": "南↑0.8m/s"
     },
     {
       "timeKey": "2027-01-01T00:00",
       "label": "1/1 金 00時",
-      "icon": "🌧",
-      "temp": "6.2℃",
+      "icon": "☁",
+      "temp": "6.5℃",
       "pop": "30%",
-      "rain": "0.3mm",
-      "wind": "南西↗1.0m/s"
+      "rain": "0.1mm",
+      "wind": "南西↗0.7m/s"
+    },
+    {
+      "timeKey": "2027-01-01T01:00",
+      "label": "1/1 金 01時",
+      "icon": "🌤",
+      "temp": "6.6℃",
+      "pop": "30%",
+      "rain": "0.0mm",
+      "wind": "南西↗0.8m/s"
     }
   ]
 }
