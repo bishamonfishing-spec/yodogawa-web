@@ -1,31 +1,31 @@
 {
-  "updatedAt": "01/01 06:09",
+  "updatedAt": "01/01 06:49",
   "dateKey": "2027-01-01",
   "hourKey": "06:00",
   "weatherSlot": "00-10",
   "tide": "小潮",
   "moon": "下弦(23.2)",
   "pressure": "1002hPa",
-  "pressureTrend": "↓ -0.7",
+  "pressureTrend": "↑ +0.2",
   "weatherStatus": "平常",
   "irregularReason": "",
   "irregularAlerts": [],
   "weather": "🌤",
-  "temp": "9.1℃",
+  "temp": "9.3℃",
   "pop": "20%",
   "rain": "0.0mm",
-  "wind": "西→3.5m/s",
+  "wind": "西→5.0m/s",
   "setagawaFlow": "120",
-  "biwakoLevel": "+7",
-  "amagaseFlow": "122.68",
+  "biwakoLevel": "+6",
+  "amagaseFlow": "122.87",
   "amagaseStorage": "60.72%【12144 (20000 x 10³m³)】",
-  "amagaseInflow": "123.29",
+  "amagaseInflow": "123.31",
   "hirakataLevel": "-3.61",
   "hirakataWaterTemp": "9.5°C",
   "hirakataTurbidity": "7.4度",
   "hirakataDO": "10.6mg/L",
   "hirakataUpdatedAt": "01/01 06:00",
-  "weatherAnalysis": "気圧は1002hPa（大阪管区気象台実測）と低気圧圏内にあり、大気の状態が不安定で雲が広がりやすい気圧配置です。 地上風は西の風3.5m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は9.1℃（枚方アメダス実測）（露点温度4.4℃・適度な湿度）、全雲量は57%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は18hPa（ピーク: 1/4の1025hPa ／ ボトム: 1/1の1007hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+  "weatherAnalysis": "気圧は1002hPa（大阪管区気象台実測）と低気圧圏内にあり、大気の状態が不安定で雲が広がりやすい気圧配置です。 地上風は西の風5.0m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は9.3℃（枚方アメダス実測）（露点温度4.4℃・適度な湿度）、全雲量は57%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は19hPa（ピーク: 1/5の1026hPa ／ ボトム: 1/1の1007hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
   "dailyForecast": [
     {
       "dateLabel": "1/1(金)",
@@ -63,7 +63,7 @@
       "tempMax": "9.0",
       "tempMin": "3.0",
       "popMax": "20%",
-      "windText": "西 3.9m/s",
+      "windText": "西 4.0m/s",
       "noonPress": 1025,
       "pressDiff": 2
     },
@@ -73,9 +73,9 @@
       "tempMax": "9.0",
       "tempMin": "4.0",
       "popMax": "20%",
-      "windText": "西 5.9m/s",
-      "noonPress": 1025,
-      "pressDiff": 0
+      "windText": "北西 6.0m/s",
+      "noonPress": 1026,
+      "pressDiff": 1
     },
     {
       "dateLabel": "1/6(水)",
@@ -83,9 +83,9 @@
       "tempMax": "9.0",
       "tempMin": "3.0",
       "popMax": "20%",
-      "windText": "西 5.2m/s",
+      "windText": "西 3.6m/s",
       "noonPress": 1024,
-      "pressDiff": -1
+      "pressDiff": -2
     },
     {
       "dateLabel": "1/7(木)",
@@ -93,9 +93,9 @@
       "tempMax": "8.0",
       "tempMin": "2.0",
       "popMax": "30%",
-      "windText": "西 7.1m/s",
-      "noonPress": 1021,
-      "pressDiff": -3
+      "windText": "西 4.6m/s",
+      "noonPress": 1017,
+      "pressDiff": -7
     }
   ],
   "jmaWeekly": [
