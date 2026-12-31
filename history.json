@@ -6235,6 +6235,94 @@
           "・1/5(火)：降水確率 20% ／ 最低 4℃・最高 9℃ ［信頼度:A］",
           "・1/6(水)：降水確率 20% ／ 最低 3℃・最高 9℃ ［信頼度:A］"
         ]
+      },
+      "11-16": {
+        "slotKey": "11-16",
+        "slotLabel": "AM11:00〜PM16:59（当日11:00発表基準）",
+        "capturedAt": "2026-12-31 11:45",
+        "analysisText": "気圧は1013hPa（大阪管区気象台実測）で、今後6時間で-6.3hPaの低下が見込まれ、気圧の谷や低気圧・前線の接近による上昇気流が強まる局面です。 地上風は北東の風2.6m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は8.5℃（枚方アメダス実測）（露点温度3.1℃・適度な湿度）、全雲量は94%で厚い雲に覆われ日較差が抑えられています（降水確率80%）。 向こう7日間の気圧振幅は17hPa（ピーク: 1/5の1026hPa ／ ボトム: 1/1の1009hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+        "dailyForecast": [
+          {
+            "dateLabel": "12/31(木)",
+            "weatherLabel": "🌧 雨",
+            "tempMax": "9.0",
+            "tempMin": "4.4",
+            "popMax": "80%",
+            "windText": "北東 3.0m/s",
+            "noonPress": 1013,
+            "pressDiff": null
+          },
+          {
+            "dateLabel": "1/1(金)",
+            "weatherLabel": "☁ 曇り",
+            "tempMax": "9.0",
+            "tempMin": "7.0",
+            "popMax": "30%",
+            "windText": "西 4.5m/s",
+            "noonPress": 1009,
+            "pressDiff": -4
+          },
+          {
+            "dateLabel": "1/2(土)",
+            "weatherLabel": "☁ 曇り",
+            "tempMax": "8.0",
+            "tempMin": "2.0",
+            "popMax": "30%",
+            "windText": "西 3.9m/s",
+            "noonPress": 1017,
+            "pressDiff": 8
+          },
+          {
+            "dateLabel": "1/3(日)",
+            "weatherLabel": "⛅ 曇時々晴",
+            "tempMax": "8.0",
+            "tempMin": "3.0",
+            "popMax": "30%",
+            "windText": "西 6.2m/s",
+            "noonPress": 1023,
+            "pressDiff": 6
+          },
+          {
+            "dateLabel": "1/4(月)",
+            "weatherLabel": "🌤 晴時々曇",
+            "tempMax": "9.0",
+            "tempMin": "3.0",
+            "popMax": "20%",
+            "windText": "西 4.4m/s",
+            "noonPress": 1024,
+            "pressDiff": 1
+          },
+          {
+            "dateLabel": "1/5(火)",
+            "weatherLabel": "🌤 晴時々曇",
+            "tempMax": "9.0",
+            "tempMin": "4.0",
+            "popMax": "20%",
+            "windText": "西 5.2m/s",
+            "noonPress": 1026,
+            "pressDiff": 2
+          },
+          {
+            "dateLabel": "1/6(水)",
+            "weatherLabel": "🌤 晴時々曇",
+            "tempMax": "9.0",
+            "tempMin": "3.0",
+            "popMax": "20%",
+            "windText": "西 4.1m/s",
+            "noonPress": 1025,
+            "pressDiff": -1
+          }
+        ],
+        "jmaWeekly": [
+          "発表日時: 2026-12-31 11:00（気象庁 大阪管区気象台 週間天気予報）",
+          "・1/1(金)：降水確率 30% ／ 最低 7.0℃・最高 9.0℃",
+          "・1/2(土)：降水確率 30% ／ 最低 2℃・最高 8℃",
+          "・1/3(日)：降水確率 30% ／ 最低 3℃・最高 8℃ ［信頼度:A］",
+          "・1/4(月)：降水確率 20% ／ 最低 3℃・最高 9℃ ［信頼度:A］",
+          "・1/5(火)：降水確率 20% ／ 最低 4℃・最高 9℃ ［信頼度:A］",
+          "・1/6(水)：降水確率 20% ／ 最低 3℃・最高 9℃ ［信頼度:A］",
+          "・1/7(木)：降水確率 30% ／ 最低 2℃・最高 8℃ ［信頼度:A］"
+        ]
       }
     },
     "01:00": {
@@ -6476,6 +6564,30 @@
       "hirakataTurbidity": "6.5度",
       "hirakataDO": "11.1mg/L",
       "hirakataUpdatedAt": "12/31 10:00"
+    },
+    "11:00": {
+      "updatedAt": "12/31 11:45",
+      "weatherSlot": "11-16",
+      "tide": "小潮",
+      "moon": "下弦(22.5)",
+      "pressure": "1013hPa",
+      "weatherStatus": "▲ 冬型の気圧配置",
+      "irregularReason": "",
+      "weather": "☁",
+      "temp": "8.5℃",
+      "pop": "80%",
+      "rain": "0.0mm",
+      "wind": "北東↙2.6m/s",
+      "setagawaFlow": "120",
+      "biwakoLevel": "+7",
+      "amagaseFlow": "122.75",
+      "amagaseStorage": "60.44%【12088 (20000 x 10³m³)】",
+      "amagaseInflow": "125.07",
+      "hirakataLevel": "-3.64",
+      "hirakataWaterTemp": "9.2°C",
+      "hirakataTurbidity": "6.8度",
+      "hirakataDO": "11.2mg/L",
+      "hirakataUpdatedAt": "12/31 11:00"
     }
   },
   "2026-12-29": {
