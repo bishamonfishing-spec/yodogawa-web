@@ -1,12 +1,12 @@
 {
-  "updatedAt": "01/01 22:29",
+  "updatedAt": "01/01 23:26",
   "dateKey": "2027-01-01",
-  "hourKey": "22:00",
+  "hourKey": "23:00",
   "weatherSlot": "17-23",
   "tide": "長潮",
-  "moon": "下弦(23.8)",
+  "moon": "下弦(23.9)",
   "pressure": "1015hPa",
-  "pressureTrend": "↑ +1.7",
+  "pressureTrend": "↑ +1.3",
   "weatherStatus": "平常",
   "irregularReason": "",
   "irregularAlerts": [],
@@ -14,18 +14,18 @@
   "temp": "3.4℃",
   "pop": "20%",
   "rain": "0.0mm",
-  "wind": "西→4.1m/s",
+  "wind": "西→4.9m/s",
   "setagawaFlow": "120",
   "biwakoLevel": "+8",
   "amagaseFlow": "122.76",
-  "amagaseStorage": "61.70%【12341 (20000 x 10³m³)】",
-  "amagaseInflow": "126.80",
+  "amagaseStorage": "61.78%【12355 (20000 x 10³m³)】",
+  "amagaseInflow": "126.88",
   "hirakataLevel": "-3.65",
-  "hirakataWaterTemp": "8.8°C",
+  "hirakataWaterTemp": "8.7°C",
   "hirakataTurbidity": "7.4度",
   "hirakataDO": "11.1mg/L",
-  "hirakataUpdatedAt": "01/01 22:00",
-  "weatherAnalysis": "気圧は1015hPa（大阪管区気象台実測）で推移しており、目先6時間は緩やかな上昇傾向（+1.1hPa）です。 地上風は西の風4.1m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は3.4℃（枚方アメダス実測）（露点温度-3.9℃・適度な湿度）、全雲量は22%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は20hPa（ピーク: 1/5の1025hPa ／ ボトム: 1/1の1005hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+  "hirakataUpdatedAt": "01/01 23:00",
+  "weatherAnalysis": "気圧は1015hPa（大阪管区気象台実測）で推移しており、目先6時間は緩やかな上昇傾向（+1.2hPa）です。 地上風は西の風4.9m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は3.4℃（枚方アメダス実測）（露点温度-4.0℃・適度な湿度）、全雲量は42%で雲が点在する空模様です（降水確率20%）。 向こう7日間の気圧振幅は20hPa（ピーク: 1/5の1025hPa ／ ボトム: 1/1の1005hPa）と予想され、1/1前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
   "dailyForecast": [
     {
       "dateLabel": "1/1(金)",
@@ -109,15 +109,6 @@
     "・1/8(金)：降水確率 30% ／ 最低 2℃・最高 9℃ ［信頼度:A］"
   ],
   "hourlyForecast": [
-    {
-      "timeKey": "2027-01-01T19:00",
-      "label": "1/1 金 19時",
-      "icon": "🌤",
-      "temp": "2.1℃",
-      "pop": "20%",
-      "rain": "0.0mm",
-      "wind": "西→2.1m/s"
-    },
     {
       "timeKey": "2027-01-01T20:00",
       "label": "1/1 金 20時",
@@ -243,6 +234,15 @@
       "pop": "10%",
       "rain": "0.0mm",
       "wind": "西→3.4m/s"
+    },
+    {
+      "timeKey": "2027-01-02T10:00",
+      "label": "1/2 土 10時",
+      "icon": "☀",
+      "temp": "4.4℃",
+      "pop": "10%",
+      "rain": "0.0mm",
+      "wind": "西→3.6m/s"
     }
   ]
 }
