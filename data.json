@@ -1,12 +1,12 @@
 {
-  "updatedAt": "01/02 06:29",
+  "updatedAt": "01/02 07:09",
   "dateKey": "2027-01-02",
-  "hourKey": "06:00",
+  "hourKey": "07:00",
   "weatherSlot": "00-10",
   "tide": "長潮",
   "moon": "下弦(24.2)",
   "pressure": "1016hPa",
-  "pressureTrend": "↑ +0.3",
+  "pressureTrend": "↑ +0.5",
   "weatherStatus": "高気圧（安定）",
   "irregularReason": "",
   "irregularAlerts": [],
@@ -14,18 +14,18 @@
   "temp": "3.3℃",
   "pop": "10%",
   "rain": "0.0mm",
-  "wind": "西→4.4m/s",
+  "wind": "西→5.0m/s",
   "setagawaFlow": "120",
   "biwakoLevel": "+7",
-  "amagaseFlow": "121.49",
-  "amagaseStorage": "61.57%【12313 (20000 x 10³m³)】",
-  "amagaseInflow": "118.91",
-  "hirakataLevel": "-3.54",
+  "amagaseFlow": "120.31",
+  "amagaseStorage": "61.49%【12299 (20000 x 10³m³)】",
+  "amagaseInflow": "118.02",
+  "hirakataLevel": "-3.55",
   "hirakataWaterTemp": "7.7°C",
-  "hirakataTurbidity": "7.2度",
+  "hirakataTurbidity": "7.4度",
   "hirakataDO": "11.0mg/L",
-  "hirakataUpdatedAt": "01/02 06:00",
-  "weatherAnalysis": "気圧は1016hPa（大阪管区気象台実測）で推移しており、目先6時間は横ばい圏内（+0.5hPa）です。 地上風は西の風4.4m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は3.3℃（枚方アメダス実測）（露点温度-4.5℃・適度な湿度）、全雲量は8%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です（降水確率10%）。 向こう7日間の気圧振幅は10hPa（ピーク: 1/4の1025hPa ／ ボトム: 1/7の1015hPa）と予想され、1/7前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
+  "hirakataUpdatedAt": "01/02 07:00",
+  "weatherAnalysis": "気圧は1016hPa（大阪管区気象台実測）で推移しており、目先6時間は横ばい圏内（-0.3hPa）です。 地上風は西の風5.0m/s（枚方アメダス実測）で、淀川流域の地形に沿った安定した気流が流れています。 現在の気温は3.3℃（枚方アメダス実測）（露点温度-4.4℃・適度な湿度）、全雲量は4%で放射冷却や日射による昼夜の日較差が大きくなりやすい状況です（降水確率10%）。 向こう7日間の気圧振幅は12hPa（ピーク: 1/4の1025hPa ／ ボトム: 1/7の1013hPa）と予想され、1/7前後に低気圧・気圧の谷の通過に伴う天候変化が見込まれます。",
   "dailyForecast": [
     {
       "dateLabel": "1/2(土)",
@@ -63,7 +63,7 @@
       "tempMax": "9.0",
       "tempMin": "4.0",
       "popMax": "20%",
-      "windText": "西 5.8m/s",
+      "windText": "北西 6.0m/s",
       "noonPress": 1025,
       "pressDiff": 0
     },
@@ -73,9 +73,9 @@
       "tempMax": "9.0",
       "tempMin": "3.0",
       "popMax": "20%",
-      "windText": "南西 2.3m/s",
-      "noonPress": 1023,
-      "pressDiff": -2
+      "windText": "西 2.9m/s",
+      "noonPress": 1022,
+      "pressDiff": -3
     },
     {
       "dateLabel": "1/7(木)",
@@ -83,9 +83,9 @@
       "tempMax": "8.0",
       "tempMin": "3.0",
       "popMax": "40%",
-      "windText": "西 8.3m/s",
-      "noonPress": 1015,
-      "pressDiff": -8
+      "windText": "北西 8.1m/s",
+      "noonPress": 1013,
+      "pressDiff": -9
     },
     {
       "dateLabel": "1/8(金)",
@@ -93,9 +93,9 @@
       "tempMax": "9.0",
       "tempMin": "2.0",
       "popMax": "30%",
-      "windText": "西 5.0m/s",
-      "noonPress": 1023,
-      "pressDiff": 8
+      "windText": "西 4.7m/s",
+      "noonPress": 1025,
+      "pressDiff": 12
     }
   ],
   "jmaWeekly": [
@@ -109,15 +109,6 @@
     "・1/8(金)：降水確率 30% ／ 最低 2℃・最高 9℃ ［信頼度:A］"
   ],
   "hourlyForecast": [
-    {
-      "timeKey": "2027-01-02T03:00",
-      "label": "1/2 土 03時",
-      "icon": "☀",
-      "temp": "1.7℃",
-      "pop": "20%",
-      "rain": "0.0mm",
-      "wind": "西→2.5m/s"
-    },
     {
       "timeKey": "2027-01-02T04:00",
       "label": "1/2 土 04時",
@@ -243,6 +234,15 @@
       "pop": "20%",
       "rain": "0.0mm",
       "wind": "西→3.3m/s"
+    },
+    {
+      "timeKey": "2027-01-02T18:00",
+      "label": "1/2 土 18時",
+      "icon": "☀",
+      "temp": "4.0℃",
+      "pop": "20%",
+      "rain": "0.0mm",
+      "wind": "西→3.1m/s"
     }
   ]
 }
